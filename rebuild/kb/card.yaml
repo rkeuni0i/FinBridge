@@ -1,0 +1,14 @@
+# 카드 담당 지식베이스. 형식은 fraud.yaml과 같다. 개발 계획 5단계에서 공식 자료로 entries를 채운다.
+# entries가 비어 있는 동안 카드 담당은 답하지 않고 상담원에게 연결한다.
+# uses: 다른 담당의 항목을 가져다 쓴다. 내용은 원래 파일에서만 고친다. (고른 항목은 Claude 제안)
+version: 0
+checked: null
+
+agent_rules: []
+
+uses:
+  - card_unauthorized_use
+  - card_fraud_stop
+  - block_loans
+
+entries: []

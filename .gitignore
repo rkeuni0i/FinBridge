@@ -1,0 +1,27 @@
+# AI Hub 원본과 거기서 파생된 파일은 저장소에 올리지 않는다 (이용 조건)
+25.금융분야*/
+/data/
+
+.env
+*.json.key
+client_secret*.json
+.venv/
+__pycache__/
+.pytest_cache/
+
+# 저작권이 있는 안내서 원문
+*.pdf
+
+# 음성 샘플
+*.wav
+*.mp3
+*.m4a
+
+# 지금 쓰지 않는 파일
+/이전_작업/
+
+# AI Hub 원문 조각과 상담 번호가 들어 있는 시험 문장 만들기 코드
+/rebuild/eval/make_*.py
+
+# 기관 홈페이지 본문 (docs/fraud_sources/fetch.py로 다시 받는다)
+/docs/fraud_sources/text/

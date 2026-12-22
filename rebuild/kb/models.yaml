@@ -1,0 +1,11 @@
+# 역할별 모델(2026-12-18 사용자 결정). 코드는 모델 이름을 직접 쓰지 않고 이 파일을 읽는다.
+#
+# judge          : 판단 에이전트. 고객 말의 카테고리를 확률과 함께 고른다(글은 쓰지 못한다).
+# judge_fallback : judge가 오류(429, 5xx, 시간 초과)일 때 대신 분류한다. 확률은 나오지 않는다.
+# answer         : 하위 에이전트(일반·대출·사기·카드)의 답변.
+# api            : (judge) dev = Gemini Developer API(GEMINI_API_KEY). 성능을 잰 경로다. vertex로도 바꿀 수 있다(12-18에 429가 이어졌다).
+judge: {model: gemini-decision-2, api: dev}
+judge_fallback: {model: gemini-3.8-flash}
+# answer.api     : vertex = gcloud 로그인(성능을 잰 경로) / dev = GEMINI_API_KEY. 시험 화면(rebuild/app/agent.py)의
+#                  Gemini 판단·답변이 이 값을 쓴다. vertex 로그인이 만료되면 dev로 바꿔 쓸 수 있다.
+answer: {model: gemini-3.8-flash, api: vertex}
