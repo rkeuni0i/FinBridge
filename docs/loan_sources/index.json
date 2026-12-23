@@ -1,0 +1,1104 @@
+[
+ {
+  "id": "fsc_prepay",
+  "bank": "공통",
+  "title": "중도상환수수료 개편",
+  "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938509",
+  "sha256": "9c211c590e53318b44ce0d96550d22913e55b844c8cc5418dc83adbd0087f42d",
+  "받은 날": "2026-12-22",
+  "글자 수": 6980,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_bogeumjari",
+  "bank": "hana",
+  "title": "보금자리론 설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000516010621_20261019_m.pdf",
+  "sha256": "ed0b4f8344acf9cca59be376c2495dbbc431b2746f59d2ce7a4f5f805702d42b",
+  "받은 날": "2026-12-22",
+  "글자 수": 21384,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_credit_desc",
+  "bank": "hana",
+  "title": "가계대출 상품설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000005060618_20250113_m.pdf",
+  "sha256": "02f2d0efb62314f893a75833bbbb923c7f8b7fd2dc837a89e2e90b30710f2cb1",
+  "받은 날": "2026-12-22",
+  "글자 수": 39048,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_didimdol",
+  "bank": "hana",
+  "title": "내집마련 디딤돌 대출 상품설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000005160140_20260101_m.pdf",
+  "sha256": "c8351f92801dadaa3442d0fb2928d8f6952e30cce4052d146685fed5f8442fd5",
+  "받은 날": "2026-12-22",
+  "글자 수": 8392,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_faq_loan",
+  "bank": "hana",
+  "title": "자주 묻는 질문 대출",
+  "url": "https://www.kebhana.com/cont/customer/customer01/customer0102/customer010203/index,1,list,5.jsp",
+  "sha256": "443dca0886b5c9ecea2d94ba14ebb7903f98ff9054770ec497e9a63addac0df0",
+  "받은 날": "2026-12-22",
+  "글자 수": 4132,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_fund",
+  "bank": "hana",
+  "title": "주택도시기금대출 상품설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000005160169_20260101_m.pdf",
+  "sha256": "eefb87e5d89c767726964704f70ba91c029f0d05ee761f2b10292ee03efb09cb",
+  "받은 날": "2026-12-22",
+  "글자 수": 7987,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_jeonse_desc",
+  "bank": "hana",
+  "title": "전세자금대출 상품설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000005060900_20250113_m.pdf",
+  "sha256": "435c327afac44b9f70b61d65bf307d63365e591c314499389c814dcf347cad44",
+  "받은 날": "2026-12-22",
+  "글자 수": 41654,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_mortgage_desc",
+  "bank": "hana",
+  "title": "주택담보대출 상품설명서",
+  "url": "https://image.kebhana.com/cont/download/documents/manual/0000005060901_20261014_m.pdf",
+  "sha256": "c8005fdc439b8244af87928ea14407db7f5add4a8ee2b85e9697603c6e4bf4ff",
+  "받은 날": "2026-12-22",
+  "글자 수": 42292,
+  "유효 끝": null
+ },
+ {
+  "id": "hana_p1420243",
+  "bank": "hana",
+  "title": "CSS대출",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420243_115200.jsp",
+  "sha256": "9296f3149a6772cb2616584c92b1c0d0851b29fbb64861bd4a2146a2a7a24d4b",
+  "받은 날": "2026-12-22",
+  "글자 수": 5118,
+  "유효 끝": "2028-06-24"
+ },
+ {
+  "id": "hana_p1420244",
+  "bank": "hana",
+  "title": "닥터클럽대출 - 골드",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420244_115200.jsp",
+  "sha256": "aca48e820314abd21dd6eedb18ed8c2f03525e15bee56cca87f72915757ee101",
+  "받은 날": "2026-12-22",
+  "글자 수": 5778,
+  "유효 끝": "2028-10-06"
+ },
+ {
+  "id": "hana_p1420271",
+  "bank": "hana",
+  "title": "프리미엄 직장인론",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420271_115200.jsp",
+  "sha256": "7a85081cd86f49f32c41b2010af0b0590adbcc946a57f92c88409fc63f9ad56e",
+  "받은 날": "2026-12-22",
+  "글자 수": 5963,
+  "유효 끝": "2028-02-02"
+ },
+ {
+  "id": "hana_p1420297",
+  "bank": "hana",
+  "title": "원클릭모기지",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080202/1420297_115196.jsp",
+  "sha256": "6c462b5a227e69180216fa59c06653ff492cf4603c02d4a26ca0ba4a0b775ac3",
+  "받은 날": "2026-12-22",
+  "글자 수": 4083,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "hana_p1431602",
+  "bank": "hana",
+  "title": "BEST 신용대출",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1431602_115200.jsp",
+  "sha256": "1f46187011f6f5213cc55e426cd5e1bbad22d67e589532126db7bd0e82331e8b",
+  "받은 날": "2026-12-22",
+  "글자 수": 4511,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "hana_p1462446",
+  "bank": "hana",
+  "title": "하나원큐신용대출",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1462446_115200.jsp",
+  "sha256": "a580c084731f84126d12b7945d4290556bb0a1658232e279d529c661fdabc516",
+  "받은 날": "2026-12-22",
+  "글자 수": 4582,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "hana_p1473277",
+  "bank": "hana",
+  "title": "하나원큐 아파트론(2025.08.19 신규대출중단)",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080202/1473277_115196.jsp",
+  "sha256": "e059cabceb640730245532bf70019d422065332077c2cc23e05c6346a8fdce5a",
+  "받은 날": "2026-12-22",
+  "글자 수": 4498,
+  "유효 끝": "2027-05-19"
+ },
+ {
+  "id": "hana_p1522814",
+  "bank": "hana",
+  "title": "하나원큐 전문직대출",
+  "url": "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1522814_115200.jsp",
+  "sha256": "c78bdde4e7f68a1a309dc681d4fa90c131af7fe0502e9f486e578db9cca1c792",
+  "받은 날": "2026-12-22",
+  "글자 수": 4434,
+  "유효 끝": "2028-02-11"
+ },
+ {
+  "id": "im_desc",
+  "bank": "im",
+  "title": "가계대출 상품설명서",
+  "url": "https://www.imbank.co.kr/upload/newbbs/FNM001/202603111540088535253011.pdf",
+  "sha256": "9071f0b9b82af578c564d8b88a5633d907d9738eed5c809d4d119b70959fbe3f",
+  "받은 날": "2026-12-22",
+  "글자 수": 22429,
+  "유효 끝": "2027-03-31"
+ },
+ {
+  "id": "im_desc2601",
+  "bank": "im",
+  "title": "내집마련 디딤돌 대출 상품설명서",
+  "url": "https://www.imbank.co.kr/upload/newbbs/FNM001/202601020908412575150622.pdf",
+  "sha256": "f7177dfba9f5c40cce2454d829d4ee6d55fc7e6d65269c1727b380e5670c9180",
+  "받은 날": "2026-12-23",
+  "글자 수": 8412,
+  "유효 끝": "2026-12-31"
+ },
+ {
+  "id": "kb_extend",
+  "bank": "kookmin",
+  "title": "신용대출 만기연장 안내",
+  "url": "https://kbthink.com/loan-guide/loan-extension-guide.html",
+  "sha256": "94b6d754e7ef960dcf60b2f253da5a8eece7dadd46c685edbfec42e4acc84a53",
+  "받은 날": "2026-12-22",
+  "글자 수": 5907,
+  "유효 끝": "2027-05-13"
+ },
+ {
+  "id": "kb_fee2026",
+  "bank": "kookmin",
+  "title": "2026년 가계 중도상환수수료율 안내",
+  "url": "https://obank.kbstar.com/quics?articleClass=1&articleId=142566&bbsMode=view&boardId=669&compId=b058334&page=C020721&viewPage=1",
+  "sha256": "a9a3136fcab06c0957717115bd3b5b280b2980054a9e0b817dd29780707fa75b",
+  "받은 날": "2026-12-22",
+  "글자 수": 1482,
+  "유효 끝": null
+ },
+ {
+  "id": "kb_ln1120",
+  "bank": "kookmin",
+  "title": "KB WELCOME PLUS 전세자금대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&page=C103429&prcode=LN20001120",
+  "sha256": "d4b424314966aab00c30db7f861568f1e9113ad3bf5e8724391bcf3ab4075af2",
+  "받은 날": "2026-12-22",
+  "글자 수": 8231,
+  "유효 끝": "2028-09-29"
+ },
+ {
+  "id": "kb_ln1283",
+  "bank": "kookmin",
+  "title": "KB 부분분할 전세자금대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103557&prcode=LN20001283",
+  "sha256": "748762cff7ae85d9d0cd55e10c6b0a97473c943e4a1dab334fcc728339acc646",
+  "받은 날": "2026-12-22",
+  "글자 수": 8557,
+  "유효 끝": "2028-09-28"
+ },
+ {
+  "id": "kb_ln1319",
+  "bank": "kookmin",
+  "title": "KB 비상금대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001319",
+  "sha256": "c1db472c0e7315797895994a72526f93a45781f339a4282ce43020614cfd6981",
+  "받은 날": "2026-12-22",
+  "글자 수": 3525,
+  "유효 끝": "2028-09-30"
+ },
+ {
+  "id": "kb_ln1391",
+  "bank": "kookmin",
+  "title": "KB 신용대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001391",
+  "sha256": "0729c781238740e751c5f3c54c52114c0b6e67d7a4832672deb56b298f0becdf",
+  "받은 날": "2026-12-22",
+  "글자 수": 4952,
+  "유효 끝": "2028-09-29"
+ },
+ {
+  "id": "kb_ln1397",
+  "bank": "kookmin",
+  "title": "KB스타 신용대출Ⅱ",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001397",
+  "sha256": "78e3c18e727d3fd9badd326804befbbb21ad97f201dff5d554fc696c4855bb1c",
+  "받은 날": "2026-12-22",
+  "글자 수": 4629,
+  "유효 끝": "2028-09-30"
+ },
+ {
+  "id": "kb_ln1400",
+  "bank": "kookmin",
+  "title": "KB 우수거래 신용대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001400",
+  "sha256": "b4b61b8c680311e4814f5db498bbb779dba9207336dc2fd6715d38a22dd20e70",
+  "받은 날": "2026-12-22",
+  "글자 수": 4330,
+  "유효 끝": "2028-09-29"
+ },
+ {
+  "id": "kb_ln166",
+  "bank": "kookmin",
+  "title": "KB 신혼부부 전세자금대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000166",
+  "sha256": "98bd8fa311b1676d460d750bd6a3a8e1c3ac3dd5cfb8c46d44db243c79545a62",
+  "받은 날": "2026-12-22",
+  "글자 수": 7720,
+  "유효 끝": "2028-09-28"
+ },
+ {
+  "id": "kb_ln21",
+  "bank": "kookmin",
+  "title": "KB 공무원우대대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20000021",
+  "sha256": "607a41fd5e9041ddc72af75956ccfc5bc3c46e553b1a3183f4e360fa725540c9",
+  "받은 날": "2026-12-22",
+  "글자 수": 6105,
+  "유효 끝": "2028-08-31"
+ },
+ {
+  "id": "kb_ln26",
+  "bank": "kookmin",
+  "title": "KB 주택전세자금대출(은행재원 협약보증)",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000026",
+  "sha256": "aa5b071584eae8d1c885cf2fb41ee7aefef8ff51452cf201e0463cc8f64494f1",
+  "받은 날": "2026-12-22",
+  "글자 수": 11812,
+  "유효 끝": "2028-09-28"
+ },
+ {
+  "id": "kb_ln29",
+  "bank": "kookmin",
+  "title": "KB 새희망홀씨Ⅱ",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20000029",
+  "sha256": "26707faee8ada85329ad666d899f7db44a3084525d0403bcec3f821d166c20ff",
+  "받은 날": "2026-12-22",
+  "글자 수": 5200,
+  "유효 끝": "2027-09-28"
+ },
+ {
+  "id": "kb_ln42",
+  "bank": "kookmin",
+  "title": "징검다리전세자금보증 주택전세자금대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&page=C103429&prcode=LN20000042",
+  "sha256": "25dbab8ab5552aa7856e70d433a2803e3995f5a5914cb327e278d133b3bd27cc",
+  "받은 날": "2026-12-22",
+  "글자 수": 9349,
+  "유효 끝": "2028-09-28"
+ },
+ {
+  "id": "kb_ln64",
+  "bank": "kookmin",
+  "title": "KB전세금안심대출",
+  "url": "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000064",
+  "sha256": "7d17ddaaaddbfe3f93467b961b6e09252a04447297ffca147388aa0a357ea249",
+  "받은 날": "2026-12-22",
+  "글자 수": 12844,
+  "유효 끝": "2028-09-28"
+ },
+ {
+  "id": "kb_prepay",
+  "bank": "kookmin",
+  "title": "중도상환수수료 안내",
+  "url": "https://kbthink.com/main/asset-management/wealth-manage-tip/kbthink-original/202501/early-repayment-fee-reduction.html",
+  "sha256": "9ceb7ce06e5d9b7d6bf712e41df4e1d3061941bb675beb35d096d5d6da3c333a",
+  "받은 날": "2026-12-23",
+  "글자 수": 6998,
+  "유효 끝": "2026-12-31"
+ },
+ {
+  "id": "nh_desc",
+  "bank": "nonghyup",
+  "title": "주택담보대출 상품설명서",
+  "url": "https://img.nonghyup.com/file/ebank/product/guide/co_pi_4000.pdf",
+  "sha256": "e9a8209042acc31ea8a0e80260798733ebb00d221296b41a7f7984342fc1c542",
+  "받은 날": "2026-12-23",
+  "글자 수": 22707,
+  "유효 끝": "2027-01-12"
+ },
+ {
+  "id": "shinhan_credit_desc",
+  "bank": "shinhan",
+  "title": "가계대출 상품설명서",
+  "url": "https://img.shinhan.com/sbank2016/form/20060329620100010072WF00001000000001.PDF",
+  "sha256": "799a238a67b05127c7318221263b619963e68a6500667488306693fde7dd194e",
+  "받은 날": "2026-12-22",
+  "글자 수": 46449,
+  "유효 끝": "2027-07-14"
+ },
+ {
+  "id": "shinhan_jeonse_desc",
+  "bank": "shinhan",
+  "title": "전세자금대출 상품설명서",
+  "url": "https://img.shinhan.com/sbank2016/form/20181206961100010022WF00001000000001.PDF",
+  "sha256": "8f0f5573cef12143bd3f1405c71794fb4804101b93d1524918c05816afdc0be9",
+  "받은 날": "2026-12-22",
+  "글자 수": 45783,
+  "유효 끝": "2027-07-14"
+ },
+ {
+  "id": "shinhan_mortgage_desc",
+  "bank": "shinhan",
+  "title": "주택담보대출 상품설명서",
+  "url": "https://img.shinhan.com/sbank2016/form/20181206961000010024WF00001000000001.PDF",
+  "sha256": "e0020263d0f4add6b0c920bce2f405588818ce7e3a7b92cd6752f6f5c5497ae8",
+  "받은 날": "2026-12-22",
+  "글자 수": 49485,
+  "유효 끝": "2027-09-27"
+ },
+ {
+  "id": "woori_care",
+  "bank": "woori",
+  "title": "대출거래 유의사항",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0017",
+  "sha256": "b29ec6e1e6afea288a15f772a7c63bf6a5c323c15193bb75bfcbbc63a04bda56",
+  "받은 날": "2026-12-23",
+  "글자 수": 2016,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_cut",
+  "bank": "woori",
+  "title": "금리인하요구권",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=LNLON0007",
+  "sha256": "05680409a34d92c50bb9ff4466a13ea99602bc54a3d44e7888b94bd774509043",
+  "받은 날": "2026-12-23",
+  "글자 수": 1647,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_doc",
+  "bank": "woori",
+  "title": "대출 준비서류",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0016",
+  "sha256": "6352440e42ab04762d66bfc48a85dd82471e1fdf0f1add79a7758c65b7d168e6",
+  "받은 날": "2026-12-23",
+  "글자 수": 877,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_extend",
+  "bank": "woori",
+  "title": "자주 묻는 질문 대출 연장",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=CQCCS0002&cc=c006332%3Ac009215&questionid=KNOW0000000621&DetailCategoryid=NODE0000000694",
+  "sha256": "65ee06db0dd7553e4645cfd169edc477c7cf43bd056db226cd1bb75c7a0fcdab",
+  "받은 날": "2026-12-23",
+  "글자 수": 2491,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_fee",
+  "bank": "woori",
+  "title": "대출 관련 수수료",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0018",
+  "sha256": "be187575d822467e3ad7efb7ec7d959cb74f2466a00e6254d8a5a09a7fb63c83",
+  "받은 날": "2026-12-23",
+  "글자 수": 1488,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_late",
+  "bank": "woori",
+  "title": "연체대출금리 안내",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0076",
+  "sha256": "fbfa2e6e1ed4199fe0be06dce1b15a4f2ee502d66a987cecd199caaf84b945ee",
+  "받은 날": "2026-12-23",
+  "글자 수": 6102,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_p121",
+  "bank": "woori",
+  "title": "예금담보대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0053&cc=c010528%3Ac010531&PRD_CD=P020000121",
+  "sha256": "8cb7ad774958513630fdd62c21ebb1b25dca09ce88f295bd9207aaa92fcc4ead",
+  "받은 날": "2026-12-23",
+  "글자 수": 6804,
+  "유효 끝": "2027-10-29"
+ },
+ {
+  "id": "woori_p4",
+  "bank": "woori",
+  "title": "우리 사잇돌 중금리대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020000004",
+  "sha256": "8b8a74b4fe80089bc8739d51df76c3c55891119fd64a88a0be2da75ed647c18a",
+  "받은 날": "2026-12-23",
+  "글자 수": 7491,
+  "유효 끝": "2027-10-29"
+ },
+ {
+  "id": "woori_p55",
+  "bank": "woori",
+  "title": "우리 주거래 직장인대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020000055",
+  "sha256": "b3e72ea503a0e28a960e26ce04e4d732e6ec115546690fda31af16474fc1fab6",
+  "받은 날": "2026-12-23",
+  "글자 수": 8627,
+  "유효 끝": "2027-10-29"
+ },
+ {
+  "id": "woori_p6103",
+  "bank": "woori",
+  "title": "우리스마트전세론(서울보증)",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0055&cc=c010528%3Ac010531&PRD_CD=P020006103",
+  "sha256": "b6f559624a452e3de49d2ccb77f1b1caea0c4721b665307b9187e03408985187",
+  "받은 날": "2026-12-23",
+  "글자 수": 7555,
+  "유효 끝": "2026-12-29"
+ },
+ {
+  "id": "woori_p6111",
+  "bank": "woori",
+  "title": "우리 청년맞춤형 월세대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0055&cc=c010528%3Ac010531&PRD_CD=P020006111",
+  "sha256": "461f1fc90d60c7ae58579fc6b849a7cd6a026e9eafc64fbfe0b162c25436f088",
+  "받은 날": "2026-12-23",
+  "글자 수": 6575,
+  "유효 끝": "2027-10-15"
+ },
+ {
+  "id": "woori_p6140",
+  "bank": "woori",
+  "title": "우리 WON하는 직장인대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020006140",
+  "sha256": "ad792c436d618b8791b0e38838a718de5a648a0b2fcfab0915e32dc5ae6c60c5",
+  "받은 날": "2026-12-23",
+  "글자 수": 7984,
+  "유효 끝": "2027-10-29"
+ },
+ {
+  "id": "woori_p6197",
+  "bank": "woori",
+  "title": "우리WON주택대출",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0056&cc=c010528%3Ac010531&PRD_CD=P020006197",
+  "sha256": "e1696ae2a061ef3f5556eb4e47750d4b08a3ab2e3b2b3da94e82bc8375eed6dd",
+  "받은 날": "2026-12-23",
+  "글자 수": 8113,
+  "유효 끝": "2026-12-29"
+ },
+ {
+  "id": "woori_p6665",
+  "bank": "woori",
+  "title": "우리WON주택대출(오피스텔-갈아타기) (판매종료)",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=POLON0056&cc=c010528%3Ac010531&PRD_CD=P020006665",
+  "sha256": "7e855f0a1143b8989ea58f84b3777d4e2903139d6f8a882f701e41fbd52b4a4a",
+  "받은 날": "2026-12-23",
+  "글자 수": 7961,
+  "유효 끝": "2026-12-29"
+ },
+ {
+  "id": "woori_reject",
+  "bank": "woori",
+  "title": "대출거절사유 고지제도",
+  "url": "https://spot.wooribank.com/pot/Dream?withyou=LNLON0014",
+  "sha256": "d0788586d92493dcfe5f2958ca0dedd8314c5e64749b5b5cb11cbfe1d8884b7d",
+  "받은 날": "2026-12-23",
+  "글자 수": 542,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_rent",
+  "bank": "woori",
+  "title": "주거안정 월세대출",
+  "url": "https://svc.wooribank.com/svc/Dream?withyou=HBFLN0032",
+  "sha256": "c1414fe1c077d0c134944fe6ef898ea7d791c0c1195ef8d5517931fe0a758f1b",
+  "받은 날": "2026-12-23",
+  "글자 수": 1354,
+  "유효 끝": null
+ },
+ {
+  "id": "woori_wwwext",
+  "bank": "woori",
+  "title": "기간연장신청 이용안내",
+  "url": "https://spib.wooribank.com/pib/help?withyou=PSLON0075",
+  "sha256": "8a054c7e14a87bc66cd531f193440f7e33619eae9264ce599d9e664eec5462e0",
+  "받은 날": "2026-12-23",
+  "글자 수": 589,
+  "유효 끝": null
+ },
+ {
+  "id": "nh_p3",
+  "bank": "nonghyup",
+  "title": "공무원가계자금대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000003&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "b05771ecb6560e5832f79b3c4652459c16c74dff3dd5f4a3a4b8ae5d24432bbb",
+  "받은 날": "2026-12-22",
+  "글자 수": 2778,
+  "유효 끝": "2027-05-28"
+ },
+ {
+  "id": "nh_p10",
+  "bank": "nonghyup",
+  "title": "신나는직장인대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000010&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "73a71880d8e5ffab496460f7177a1ef594b3da5306967cb9c193128e8d505c5e",
+  "받은 날": "2026-12-22",
+  "글자 수": 2795,
+  "유효 끝": "2027-09-11"
+ },
+ {
+  "id": "nh_p528",
+  "bank": "nonghyup",
+  "title": "NH전세대출(서울보증보험)",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000528&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "fa46525989d504413879b26e9edee8394477bae2a8a90397c2a6ad96588e4046",
+  "받은 날": "2026-12-22",
+  "글자 수": 4028,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "nh_p583",
+  "bank": "nonghyup",
+  "title": "NH전세대출(주택금융공사)",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000583&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "378b4cc606be0da6986bfb56e7fe60bc60422df135c0ff98ad16bbe1dd55bde2",
+  "받은 날": "2026-12-22",
+  "글자 수": 3919,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "nh_p631",
+  "bank": "nonghyup",
+  "title": "샐러리맨우대대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000631&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "5defb8e1bc71cef3b465681eff0d87891f32794fd6c2dc5f56ef10c3bae47f04",
+  "받은 날": "2026-12-22",
+  "글자 수": 2745,
+  "유효 끝": "2027-09-11"
+ },
+ {
+  "id": "nh_p675",
+  "bank": "nonghyup",
+  "title": "NH튼튼직장인대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000675&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "f66be55870719ad4e5415281a76c89295db54641d2419de37653e9e04658b4db",
+  "받은 날": "2026-12-22",
+  "글자 수": 2770,
+  "유효 끝": "2027-09-11"
+ },
+ {
+  "id": "nh_p706",
+  "bank": "nonghyup",
+  "title": "NH전세대출(주택도시보증공사)",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000706&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "776d27dbbe32ac2ff642928f552052d3a0e1223bbd87607e912c50d4f40ce4d1",
+  "받은 날": "2026-12-22",
+  "글자 수": 4451,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "nh_p712",
+  "bank": "nonghyup",
+  "title": "NH새희망홀씨Ⅱ",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000712&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "7a792874fd00afa465b5a5f6faf5d556ccc0d5257e6933b6693e5db077251226",
+  "받은 날": "2026-12-22",
+  "글자 수": 2632,
+  "유효 끝": "2027-01-22"
+ },
+ {
+  "id": "nh_p724",
+  "bank": "nonghyup",
+  "title": "NH사잇돌중금리대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000724&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "53be5497e4f10f4fbb530381c2c561c91adcd27134b02f1d29ac00aad97d2d60",
+  "받은 날": "2026-12-22",
+  "글자 수": 2453,
+  "유효 끝": "2027-10-20"
+ },
+ {
+  "id": "nh_p725",
+  "bank": "nonghyup",
+  "title": "NH금융리더론",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000725&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "5c161c3ee961374802bc7b9d1bc8d33fdf1b4f7f89988273e61ffbce979e82e7",
+  "받은 날": "2026-12-22",
+  "글자 수": 3506,
+  "유효 끝": "2027-09-11"
+ },
+ {
+  "id": "nh_p786",
+  "bank": "nonghyup",
+  "title": "NH청년 전월세대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000786&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "39f3686f5d5a0069880c73042930153851accecf53e09df646c83671671e5824",
+  "받은 날": "2026-12-22",
+  "글자 수": 2979,
+  "유효 끝": "2027-04-28"
+ },
+ {
+  "id": "nh_p848",
+  "bank": "nonghyup",
+  "title": "NH전세대출(주택금융공사-부분분할상환)",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000848&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "307488ee184ae4405fd6f3ce874563e3cef80dafde90e952d3254497b336f744",
+  "받은 날": "2026-12-22",
+  "글자 수": 3823,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "nh_p854",
+  "bank": "nonghyup",
+  "title": "NH모바일전세대출+",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000854&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "7cf0bb50c966de15de3d92ac446c6e3f64c33e0c84fdb822c1a8aef360f84415",
+  "받은 날": "2026-12-22",
+  "글자 수": 6537,
+  "유효 끝": "2027-10-21"
+ },
+ {
+  "id": "nh_p937",
+  "bank": "nonghyup",
+  "title": "NH주택담보대출_5년주기형",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000937&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "c02ea2ee57e4ce321a7407ec39e19c448ca2cf6d756c0e4766d9172c1918afcc",
+  "받은 날": "2026-12-22",
+  "글자 수": 3401,
+  "유효 끝": "2027-11-29"
+ },
+ {
+  "id": "nh_p950",
+  "bank": "nonghyup",
+  "title": "NH첫시작엔대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000950&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "c82676805549735c5f2ce576e9451a38aab15ba80ec09dccf8da479284658171",
+  "받은 날": "2026-12-22",
+  "글자 수": 3766,
+  "유효 끝": "2027-10-20"
+ },
+ {
+  "id": "nh_p957",
+  "bank": "nonghyup",
+  "title": "NH햇살론119",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000957&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "56968e2c8b654e5295f2adbd4651b2757b58741340f3740cb181393a9ff1b183",
+  "받은 날": "2026-12-22",
+  "글자 수": 3174,
+  "유효 끝": "2027-08-06"
+ },
+ {
+  "id": "nh_credit_desc",
+  "bank": "nonghyup",
+  "title": "가계대출 상품설명서",
+  "url": "https://img.nonghyup.com/file/ebank/product/agree/2010123.pdf",
+  "sha256": "c253b94bc99e56fa3e894fd09b46b49cdbe4e05ff514e8f0ba741cc6a1f2269f",
+  "받은 날": "2026-12-23",
+  "글자 수": 21216,
+  "유효 끝": "2027-01-12"
+ },
+ {
+  "id": "nh_jeonse_desc",
+  "bank": "nonghyup",
+  "title": "전세자금대출 상품설명서",
+  "url": "https://img.nonghyup.com/file/ebank/product/guide/2011047.pdf",
+  "sha256": "e630f802ab0b64de036156348a0c67243c84f02ed84d0be1a7f4415c537e3e4e",
+  "받은 날": "2026-12-23",
+  "글자 수": 21710,
+  "유효 끝": "2027-01-12"
+ },
+ {
+  "id": "nh_card_rate",
+  "bank": "nonghyup",
+  "title": "농협카드 상품별 수수료율(현금서비스·카드론)",
+  "url": "https://card.nonghyup.com/content/html/ip/ci/ipci1471c.html",
+  "cut": [
+   "신용카드상품",
+   null
+  ],
+  "sha256": "258765222dfe33ba4ed25ba0a86395ae2373bed5f4e495c95f274bd019b47c98",
+  "받은 날": "2026-12-22",
+  "글자 수": 563,
+  "유효 끝": null
+ },
+ {
+  "id": "kb_card_cash",
+  "bank": "kookmin",
+  "title": "KB국민카드 단기카드대출(현금서비스)",
+  "url": "https://m.kbcard.com/FNC/DVIEW/MFBMCXHIAFLC0009",
+  "cut": [
+   "이용가능금액",
+   "카드 대금 결제"
+  ],
+  "sha256": "843e69c27a83e1cb6e890a9a3d8c721c69929765d75d57b6d459cbb85a10475b",
+  "받은 날": "2026-12-22",
+  "글자 수": 1729,
+  "유효 끝": "2027-10-29"
+ },
+ {
+  "id": "kb_card_long",
+  "bank": "kookmin",
+  "title": "KB국민카드 장기카드대출(카드론)",
+  "url": "https://m.kbcard.com/FNC/DVIEW/MFAMCXHIAFLC0003",
+  "cut": [
+   "이용가능금액",
+   "대출조회내역은"
+  ],
+  "sha256": "352645c6edbdd418b34a113cb1170fbecd93b08ebe0f80a7e2239ecd26c511dd",
+  "받은 날": "2026-12-22",
+  "글자 수": 1534,
+  "유효 끝": "2027-10-13"
+ },
+ {
+  "id": "hana_card_cash",
+  "bank": "hana",
+  "title": "하나카드 단기카드대출(현금서비스)",
+  "url": "https://www.hanacard.co.kr/OPF05000000N.web",
+  "cut": [
+   "기본 상품정보",
+   "자주찾는 메뉴"
+  ],
+  "sha256": "c7f0909307a174611afa9fed9e7105ac40adf94c846238a34323a98d5706534d",
+  "받은 날": "2026-12-22",
+  "글자 수": 2433,
+  "유효 끝": "2027-03-30"
+ },
+ {
+  "id": "hana_card_long",
+  "bank": "hana",
+  "title": "하나카드 장기카드대출(카드론)",
+  "url": "https://www.hanacard.co.kr/OPF10000000N.web",
+  "cut": [
+   "기본 상품정보",
+   "자주찾는 메뉴"
+  ],
+  "sha256": "0f5e68e2bdc0b459015c2788c7d7d28d6c348554a0be2ee1a9f58e95c2630167",
+  "받은 날": "2026-12-22",
+  "글자 수": 2220,
+  "유효 끝": "2027-03-29"
+ },
+ {
+  "id": "woori_card_cash",
+  "bank": "woori",
+  "title": "우리카드 단기카드대출(현금서비스)",
+  "url": "https://pc.wooricard.com/dcpc/yh1/lon/lon02/useadvaplc/H1LON102S00.do",
+  "cut": [
+   "상품안내",
+   "연관메뉴 바로가기"
+  ],
+  "sha256": "9dc5bc3a972c49f3fd0324351d54ee3b92ec0f76070335b6786480709ffac529",
+  "받은 날": "2026-12-23",
+  "글자 수": 2308,
+  "유효 끝": "2027-02-05"
+ },
+ {
+  "id": "woori_card_long",
+  "bank": "woori",
+  "title": "우리카드 장기카드대출(카드론)",
+  "url": "https://pc.wooricard.com/dcpc/yh1/lon/lon03/useadvaplc/H1LON103S00.do",
+  "cut": [
+   "상품안내",
+   "연관메뉴 바로가기"
+  ],
+  "sha256": "f7c652332d6fd0d3a85dddabeca799f01bf0ebd05187177283e417a8975acbb0",
+  "받은 날": "2026-12-23",
+  "글자 수": 3886,
+  "유효 끝": "2027-05-20"
+ },
+ {
+  "id": "shinhan_card_cash",
+  "bank": "shinhan",
+  "title": "신한카드 단기카드대출(현금서비스)",
+  "url": "https://www.shinhancard.com/pconts/html/finance/cashService/CONFM60016/CONFM60016R01.html",
+  "cut": [
+   "이용동의·미동의",
+   "신청하기"
+  ],
+  "sha256": "badb9770fb46abc6ebce0d21583cf45d31ad109b46dcd59ca961eaba2948cfdd",
+  "받은 날": "2026-12-22",
+  "글자 수": 1022,
+  "유효 끝": "2027-04-27"
+ },
+ {
+  "id": "shinhan_card_delay",
+  "bank": "shinhan",
+  "title": "신한카드 장기카드대출(카드론) 결제 연기",
+  "url": "https://www.shinhancard.com/pconts/html/finance/cashLoan/CONFM60026/CONFM60026R01.html",
+  "cut": [
+   "엔젤서비스(결제 연기)",
+   "신청하기"
+  ],
+  "sha256": "75559b9d2aee204b9d289fde444b5b1369b6c001a7ae90eb7eeffa6413168519",
+  "받은 날": "2026-12-22",
+  "글자 수": 924,
+  "유효 끝": null
+ },
+ {
+  "id": "shinhan_card_rate",
+  "bank": "shinhan",
+  "title": "신한카드 상품별 수수료율(현금서비스·카드론)",
+  "url": "https://www.shinhancard.com/pconts/html/helpdesk/guide/CONFM90022/CONFM90022R02.html",
+  "cut": [
+   "상품별 수수료율",
+   "신용카드상품 가맹점"
+  ],
+  "sha256": "cdd8c39a574893b5ce51a2e4e5701d655b9370b7a7489ac6c763a7d40a460d54",
+  "받은 날": "2026-12-22",
+  "글자 수": 494,
+  "유효 끝": null
+ },
+ {
+  "id": "im_fee",
+  "bank": "im",
+  "title": "대출 수수료",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_42/sda_422/1186752_1332.html",
+  "cut": [
+   "대출 수수료",
+   null
+  ],
+  "sha256": "0ff255ea1c7c4a6d6222d7f773373b91f25cb848efab758d12df71e8e14b97e1",
+  "받은 날": "2026-12-22",
+  "글자 수": 1493,
+  "유효 끝": null
+ },
+ {
+  "id": "im_doc",
+  "bank": "im",
+  "title": "대출서류 및 비용",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_431/1186801_1333.html",
+  "cut": [
+   "대출서류 및 비용",
+   null
+  ],
+  "sha256": "125e8d255e1a8f462bfae65bd2beb02e5d1f8295e4932752377b921aa2f1798d",
+  "받은 날": "2026-12-22",
+  "글자 수": 956,
+  "유효 끝": null
+ },
+ {
+  "id": "im_cut",
+  "bank": "im",
+  "title": "금리인하요구권(가계대출)",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_432/sda_4321/1186851_1341.html",
+  "cut": [
+   "가계자금대출",
+   null
+  ],
+  "sha256": "f32564ca13652ced369b47a6aa10ccee8a281323614c4fe1f1e7d6f42bf16cc9",
+  "받은 날": "2026-12-22",
+  "글자 수": 1465,
+  "유효 끝": null
+ },
+ {
+  "id": "im_reject",
+  "bank": "im",
+  "title": "가계대출 거절사유 안내제도",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_435/1211151_4571.html",
+  "cut": [
+   "가계대출 거절사유",
+   null
+  ],
+  "sha256": "c7230e2304198d8f9f366d8aeea458e9d0ed909b903183e8edf11a7433402b16",
+  "받은 날": "2026-12-22",
+  "글자 수": 265,
+  "유효 끝": null
+ },
+ {
+  "id": "im_late",
+  "bank": "im",
+  "title": "대출연체금리",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_433/1186853_1343.html",
+  "cut": [
+   "대출연체금리",
+   null
+  ],
+  "sha256": "c7cdfa3e465db0bbf3cee39966be030e01542f471e316cd73c59f42d46320af8",
+  "받은 날": "2026-12-22",
+  "글자 수": 227,
+  "유효 끝": null
+ },
+ {
+  "id": "im_late_ex",
+  "bank": "im",
+  "title": "대출연체금리 및 지연배상금액 예시",
+  "url": "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_434/1202101_3931.html",
+  "cut": [
+   "대출연체금리 및",
+   null
+  ],
+  "sha256": "3d455b2156c6a2088103b4144f16c611505033f7f61ed9d838f99a5a11c6bfc4",
+  "받은 날": "2026-12-22",
+  "글자 수": 2315,
+  "유효 끝": null
+ },
+ {
+  "id": "im_p1415",
+  "bank": "im",
+  "title": "iM직장인 간편신용대출",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20280801001415001",
+  "sha256": "dc3c01483ee939ce0c20815de34e5bd88ba011945c41710b5a5026b0e656a22a",
+  "받은 날": "2026-12-22",
+  "글자 수": 6068,
+  "유효 끝": "2028-09-30"
+ },
+ {
+  "id": "im_p1120",
+  "bank": "im",
+  "title": "똑똑딴딴 중금리대출",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20280101001120003",
+  "sha256": "f5c8c2a8dbe4963489d907b051115a0c61ca8ce8914c377d11a217122538b8a5",
+  "받은 날": "2026-12-22",
+  "글자 수": 4730,
+  "유효 끝": "2027-11-30"
+ },
+ {
+  "id": "im_p761",
+  "bank": "im",
+  "title": "iM새희망홀씨대출Ⅱ",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20280101000761007",
+  "sha256": "ff2922ba79b10925cbb645c5d30cd6a627ae63a9c02419f3bf511a956dfa2cba",
+  "받은 날": "2026-12-22",
+  "글자 수": 4339,
+  "유효 끝": "2028-07-31"
+ },
+ {
+  "id": "im_p1087",
+  "bank": "im",
+  "title": "iM징검다리론",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20280101001087002",
+  "sha256": "6533d6573576b55237d4a4564db57bd3a3486776d1297251d37ca9d131197aa3",
+  "받은 날": "2026-12-22",
+  "글자 수": 3130,
+  "유효 끝": "2028-03-31"
+ },
+ {
+  "id": "im_p2057",
+  "bank": "im",
+  "title": "iM웰컴대경청년신용대출",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20280101002057001",
+  "sha256": "6bac20978f8c3823fb65e0f4bc3a6b5b3342434fbbfa52be071e5f0dcedfcb48",
+  "받은 날": "2026-12-22",
+  "글자 수": 3883,
+  "유효 끝": "2028-02-29"
+ },
+ {
+  "id": "im_p3863",
+  "bank": "im",
+  "title": "아낌e보금자리론",
+  "url": "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1",
+  "code": "20283863000001002",
+  "sha256": "603f9076e978b3620ac45d396f7f170c484f75927d73dcab5526c1632f97c341",
+  "받은 날": "2026-12-22",
+  "글자 수": 5726,
+  "유효 끝": "2028-05-31"
+ },
+ {
+  "id": "nh_p679",
+  "bank": "nonghyup",
+  "title": "버팀목전세자금대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000679&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "39ed61df623b54bd392e7e0b52cdaaa379f8109e9155681f60a298e2fa1c7caf",
+  "받은 날": "2026-12-22",
+  "글자 수": 4180,
+  "유효 끝": "2027-10-20"
+ },
+ {
+  "id": "nh_p660",
+  "bank": "nonghyup",
+  "title": "내집마련 디딤돌 대출",
+  "url": "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000660&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1",
+  "cut": [
+   "상품설명 금리조회",
+   "서식자료 다운로드"
+  ],
+  "sha256": "a18597ce03d11d459cc1c965e8be498f8cbcd6b03904426d69d0d619008040e9",
+  "받은 날": "2026-12-22",
+  "글자 수": 5573,
+  "유효 끝": "2027-04-29"
+ }
+]

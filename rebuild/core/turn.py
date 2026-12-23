@@ -1,7 +1,7 @@
 """모듈 B 상위 판단 + 상태: 고객 말 한 마디 → 담당 카테고리, 긴급도, 되묻기, 상담원 연결 요청.
 
 Decision 호출 한 번에 여러 질문을 함께 묻고(judge), 담당을 정하는 약속은 코드로 지킨다(decide).
-1. 사기 의심이 있으면 담당이 누구든 사기로 간다.
+1. 사기 의심이 있으면 담당이 누구든 사기로 간다. 모르는 출금·대출이라고만 했으면 사기로 단정하지 않고 본인 거래인지 확인한다(checking, fraud_check.py).
    피해가 아니라 사기 위험·예방을 묻는 말이면 사기 담당이 그 질문만 답하고(visit) 담당은 바꾸지 않는다.
 2. 담당이 있고 이어지는 말이면 담당을 바꾸지 않는다. 새 용건이면 다시 분류한다.
 3. 용건이 드러나지 않았거나 카테고리가 애매하면 상담 전체에서 한 번만 되묻는다. 그래도 모르면 일반으로 간다.
@@ -33,6 +33,7 @@ class State:
     urgency: str = "일반"                             # 상담에서 나온 가장 급한 값
     visiting: str | None = None                      # 바로 앞 답을 잠깐 맡은 담당(담당은 current 그대로)
     visited: list[str] = field(default_factory=list)   # 지나온 담당
+    checking: dict | None = None                     # 사기인지 본인 거래인지 확인하는 중. {"back": 돌아갈 담당, "urgency": 확인하기 전 긴급도}
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -163,10 +164,27 @@ def apply(state: State, text: str, d: dict) -> None:
         state.asked = True
     elif d.get("visit"):
         state.visited.append(f"{d['category']}(잠깐)")
+    elif d.get("check") == "확인 중":
+        if not state.checking:
+            state.checking = {"back": d["back"], "urgency": state.urgency}
+            state.visited.append("사기(확인 중)")
+        state.current = "사기"
+    elif d.get("check") == "본인 거래":   # 사기 표시를 풀고 확인하기 전으로 돌아간다
+        state.urgency, state.checking = state.checking["urgency"], None
+        state.current = d["category"]
+        state.visited.append(d["category"])
+    elif d["category"] == "사기" and state.checking:
+        confirm(state)
     elif d["category"] != state.current:
         state.current = d["category"]
         state.visited.append(d["category"])
     state.urgency = min(state.urgency, d["urgency"], key=URGENCY_ORDER.index)
+
+
+def confirm(state: State) -> None:
+    """본인 거래로 확인되지 않음. 이 상담에서는 끝까지 사기 의심으로 다룬다."""
+    state.current, state.checking, state.urgency = "사기", None, "긴급"
+    state.visited.append("사기")
 
 
 def add_reply(state: State, text: str) -> None:

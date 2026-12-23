@@ -65,6 +65,7 @@ PAGES = {  # id: (기관, 내용, 주소)
     "kfb_effort": ("은행연합회", "은행권 보이스피싱 대응노력", "https://portal.kfb.or.kr/voice/vphishing_responding.php"),
     "c1394_prevent": ("경찰청 통합대응단", "보이스피싱 피해 예방법", "https://www.counterscam112.go.kr/bbs006/board/boardDetail.do?pstSn=33"),
     "c1394_smishing": ("경찰청 통합대응단", "스미싱 피해 예방법", "https://www.counterscam112.go.kr/bbs006/board/boardDetail.do?pstSn=34"),
+    "credit4u": ("한국신용정보원", "본인신용정보 열람서비스 첫 화면", "https://www.credit4u.or.kr:2443/"),
     "ecrm": ("경찰청", "사이버범죄 신고시스템", "https://ecrm.police.go.kr/minwon/main"),
 }
 

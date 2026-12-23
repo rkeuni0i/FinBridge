@@ -3,160 +3,249 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FinBridge 상담 에이전트 시험</title>
+<title>FinBridge 상담</title>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --line:#e2e5ea; --ink:#1c2330; --sub:#5d6876; --accent:#2b64d6; --accent-soft:#e8effc;
-          --warn:#b3261e; --warn-soft:#fdeceb; --ok:#1d7a4f; --ok-soft:#e4f4ec; --amber:#8a5a00; --amber-soft:#fff4d6; }
+  :root { --bg:#eef2f7; --card:#fff; --line:#e1e7ef; --ink:#17202e; --sub:#5a6677; --accent:#1a56c9; --accent-soft:#e7eefc; --deep:#12315f;
+          --warn:#b3261e; --warn-soft:#fdeceb; --ok:#17704a; --ok-soft:#e2f4eb; --amber:#805300; --amber-soft:#fff3d3; --shadow:0 1px 2px rgba(20,40,80,.05),0 6px 20px rgba(20,40,80,.06); }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
-  header { display:flex; align-items:center; gap:18px; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { font-size:16px; margin:0; white-space:nowrap; }
-  nav { display:flex; }
-  nav button { border:0; background:none; padding:8px 12px; font:inherit; color:var(--sub); cursor:pointer; border-bottom:2px solid transparent; }
-  nav button.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
-  .modelbox { margin-left:auto; display:flex; align-items:center; gap:10px; font-size:13px; color:var(--sub); }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-  .seg button { border:0; background:#fff; padding:6px 12px; font:inherit; cursor:pointer; color:var(--sub); }
-  .seg button + button { border-left:1px solid var(--line); }
-  .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
-  main { padding:14px 20px; max-width:1500px; margin:0 auto; }
+  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--ink); font-size:14.5px; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
+  button, select, input, textarea { font:inherit; color:inherit; }
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #8fb3f5; outline-offset:2px; }
+  .ic { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .ic.s { width:15px; height:15px; }
+  /* 틀: 왼쪽 메뉴 + 오른쪽 내용 */
+  #app { display:grid; grid-template-columns:224px minmax(0,1fr); min-height:100vh; }
+  #side { background:var(--deep); color:#dbe6f8; padding:18px 12px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .brand { display:flex; align-items:center; gap:10px; padding:2px 8px 14px; color:#fff; }
+  .brand b { font-size:17px; display:block; line-height:1.2; } .brand span { font-size:12px; color:#a9bfe2; }
+  .brand .ic { width:30px; height:30px; }
+  nav { display:flex; flex-direction:column; gap:2px; }
+  nav .group { font-size:12px; color:#9db4da; padding:14px 10px 4px; }
+  nav button { display:flex; align-items:center; gap:11px; border:0; background:none; padding:10px; border-radius:10px; cursor:pointer; color:#dbe6f8; text-align:left; white-space:nowrap; }
+  nav button:hover { background:rgba(255,255,255,.08); }
+  nav button.on { background:#fff; color:var(--deep); font-weight:700; }
+  .modelbox { margin-top:auto; padding:12px 10px 0; font-size:12px; color:#a9bfe2; display:flex; flex-direction:column; gap:3px; }
+  .authlink { border:0; background:none; color:#fff; font-size:12px; cursor:pointer; text-decoration:underline; padding:4px 0; text-align:left; }
+  #topbar { display:flex; align-items:center; gap:12px; padding:14px 22px 0; min-height:56px; flex-wrap:wrap; }
+  #topbar h1 { font-size:19px; margin:0; display:flex; align-items:center; gap:9px; } #topbar h1 .ic { color:var(--accent); width:23px; height:23px; }
+  .seg { display:inline-flex; background:#dde5f0; border-radius:11px; padding:3px; margin-left:auto; }
+  .seg button { border:0; background:none; padding:6px 13px; border-radius:9px; cursor:pointer; color:var(--sub); display:flex; gap:6px; align-items:center; font-size:13.5px; }
+  .seg button.on { background:#fff; color:var(--accent); font-weight:700; box-shadow:0 1px 3px rgba(20,40,80,.15); }
+  main { padding:14px 22px 22px; max-width:1560px; }
   .tab { display:none; } .tab.on { display:block; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
-  h2 { font-size:15px; margin:0 0 10px; } h3 { font-size:14px; margin:0 0 8px; } h4 { font-size:13px; margin:14px 0 6px; color:var(--sub); }
-  .muted { color:var(--sub); font-size:12px; line-height:1.55; }
-  /* chat */
-  #chat { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; height:calc(100vh - 92px); }
-  #chatbox { display:flex; flex-direction:column; padding:0; overflow:hidden; }
-  #statebar { padding:9px 14px; border-bottom:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--sub); }
-  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
-  .msg { max-width:86%; padding:10px 13px; border-radius:12px; white-space:pre-wrap; line-height:1.55; }
-  .msg.user { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
-  .msg.bot { align-self:flex-start; background:#eef1f5; cursor:pointer; border-bottom-left-radius:4px; border:2px solid transparent; }
-  .msg.bot.sel { border-color:var(--accent); }
-  .msg.err { background:var(--warn-soft); color:var(--warn); cursor:default; }
-  .msg.wait { color:var(--sub); font-style:italic; background:#eef1f5; align-self:flex-start; }
-  .tags { margin-top:7px; display:flex; gap:5px; flex-wrap:wrap; }
-  .tag { font-size:11px; padding:2px 7px; border-radius:10px; background:#fff; border:1px solid var(--line); color:var(--sub); white-space:nowrap; }
-  .tag.cat { background:var(--accent-soft); border-color:transparent; color:var(--accent); font-weight:600; }
-  .tag.now { background:var(--warn-soft); border-color:transparent; color:var(--warn); font-weight:600; }
-  .tag.after { background:var(--amber-soft); border-color:transparent; color:var(--amber); }
-  .tag.low { background:var(--amber-soft); border-color:transparent; color:var(--amber); }
-  .examples { padding:8px 12px 2px; display:flex; gap:6px; flex-wrap:nowrap; overflow-x:auto; align-items:center; border-top:1px solid var(--line); }
-  .examples > * { flex:none; }
-  .examples button { font:inherit; font-size:12px; border:1px solid var(--line); background:#fff; border-radius:14px; padding:3px 10px; cursor:pointer; color:var(--ink); }
-  .examples button:hover { border-color:var(--accent); color:var(--accent); }
-  #inputrow { display:flex; gap:8px; padding:10px 12px 12px; }
-  #inputrow textarea { flex:1; resize:none; height:58px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-  button.primary { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:0 18px; font:inherit; cursor:pointer; }
+  .card { background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:18px 20px; margin-bottom:14px; }
+  h2 { font-size:16.5px; margin:0 0 8px; } h3 { font-size:15px; margin:0 0 8px; } h4 { font-size:13.5px; margin:14px 0 6px; color:var(--sub); }
+  .muted { color:var(--sub); font-size:12.5px; line-height:1.55; }
+  /* 상담 화면 */
+  #chat { display:grid; grid-template-columns:minmax(360px,470px) minmax(0,1fr); gap:16px; height:calc(100vh - 92px); }
+  body.customer #chat { grid-template-columns:minmax(0,480px); justify-content:center; }
+  body.customer #detail, body.customer .staff { display:none !important; }
+  body:has(#authbar.on) #chat { height:calc(100vh - 146px); }
+  #chatbox { display:flex; flex-direction:column; padding:0; margin:0; overflow:hidden; border-radius:22px; }
+  .appbar { background:var(--accent); color:#fff; padding:13px 14px 12px; }
+  .appbar .line { display:flex; align-items:center; gap:10px; }
+  .appbar select { background:rgba(255,255,255,.16); border:0; border-radius:10px; padding:7px 8px; font-weight:700; font-size:15px; cursor:pointer; max-width:190px; }
+  .appbar select option { color:var(--ink); background:#fff; }
+  .appbar .iconbtn { margin-left:auto; border:0; background:rgba(255,255,255,.16); border-radius:10px; padding:7px 11px; cursor:pointer; display:flex; gap:6px; align-items:center; font-size:13px; white-space:nowrap; }
+  #bankNote { font-size:12px; color:#dfe9fd; margin-top:8px; line-height:1.45; }
+  #statebar { padding:9px 14px; border-bottom:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--sub); }
+  #log { flex:1; overflow-y:auto; padding:16px 14px; display:flex; flex-direction:column; gap:10px; background:#f5f8fc; }
+  #log > * { flex:none; }
+  .hello { background:#fff; border-radius:18px; padding:16px; box-shadow:var(--shadow); }
+  .hello b.big { font-size:17px; display:block; margin-bottom:3px; }
+  .quick { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:13px; }
+  .quick button { border:0; background:none; border-radius:13px; padding:8px 2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12.5px; line-height:1.3; }
+  .quick button:hover { background:var(--accent-soft); }
+  .quick .dot { width:46px; height:46px; border-radius:15px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; }
+  .quick .dot .ic { width:23px; height:23px; }
+  .msg { max-width:88%; padding:11px 14px; border-radius:17px; white-space:pre-wrap; line-height:1.6; font-size:15px; }
+  .msg.user { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:5px; }
+  .msg.bot { align-self:flex-start; background:#fff; cursor:pointer; border-bottom-left-radius:5px; border:2px solid #fff; box-shadow:0 1px 3px rgba(20,40,80,.08); }
+  body:not(.customer) .msg.bot.sel { border-color:var(--accent); }
+  .msg.err { align-self:flex-start; background:var(--warn-soft); color:var(--warn); cursor:default; }
+  .msg.wait { color:var(--sub); background:#e8eef6; align-self:flex-start; }
+  .tags { margin-top:8px; display:flex; gap:5px; flex-wrap:wrap; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:8px; background:#eef2f7; color:var(--sub); white-space:nowrap; display:inline-flex; align-items:center; gap:4px; line-height:1.5; }
+  .tag.cat { background:var(--accent-soft); color:var(--accent); font-weight:700; }
+  .tag.now { background:var(--warn-soft); color:var(--warn); font-weight:700; }
+  .tag.after, .tag.low { background:var(--amber-soft); color:var(--amber); }
+  .examples { border-top:1px solid var(--line); padding:0 14px; }
+  .examples summary { margin:0; padding:8px 0; }
+  .examples .list { display:flex; gap:6px; flex-wrap:wrap; max-height:118px; overflow-y:auto; padding-bottom:10px; }
+  .examples .list button { font-size:12.5px; border:1px solid var(--line); background:#fff; border-radius:14px; padding:4px 11px; cursor:pointer; text-align:left; }
+  .examples .list button:hover { border-color:var(--accent); color:var(--accent); }
+  #inputrow { display:flex; gap:8px; padding:11px 12px 13px; border-top:1px solid var(--line); align-items:center; }
+  #inputrow textarea { flex:1; min-width:0; resize:none; height:46px; padding:11px 15px; border:1px solid var(--line); background:#f5f8fc; border-radius:23px; line-height:1.5; }
+  #inputrow #send { width:46px; height:46px; border-radius:50%; padding:0; display:grid; place-items:center; flex:none; }
+  button.primary { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:8px 18px; cursor:pointer; font-weight:600; }
   button.primary:disabled { opacity:.5; cursor:default; }
-  button.ghost { font:inherit; font-size:12px; border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; cursor:pointer; color:var(--sub); }
-  button.link { border:0; background:none; color:var(--accent); cursor:pointer; padding:0; font:inherit; font-size:12px; }
-  #detail { overflow-y:auto; }
-  .kv { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; font-size:13px; margin:6px 0; }
-  .kv div:nth-child(odd) { color:var(--sub); }
-  .bar { display:grid; grid-template-columns:44px 1fr 56px; align-items:center; gap:8px; font-size:12px; margin:4px 0; }
-  .bar .track { background:#edf0f4; border-radius:3px; height:10px; overflow:hidden; }
-  .bar .fill { background:#9db6e8; height:100%; border-radius:3px; }
+  button.ghost { font-size:13px; border:1px solid #cfd8e5; background:#fff; border-radius:9px; padding:5px 11px; cursor:pointer; color:var(--ink); }
+  button.link { border:0; background:none; color:var(--accent); cursor:pointer; padding:0; font-size:12.5px; }
+  /* 판단 상세 */
+  #detail { overflow-y:auto; margin:0; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:10px; margin-bottom:14px; }
+  .tile { background:#f5f8fc; border-radius:13px; padding:11px 13px; }
+  .tile span { font-size:12.5px; color:var(--sub); display:flex; gap:6px; align-items:center; }
+  .tile b { font-size:17px; display:block; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .tile.now { background:var(--warn-soft); } .tile.now b, .tile.now span { color:var(--warn); }
+  .tile.after { background:var(--amber-soft); } .tile.after b, .tile.after span { color:var(--amber); }
+  .step { border:1px solid var(--line); border-radius:13px; padding:0 14px; margin-bottom:8px; }
+  .step > summary { margin:0; padding:11px 0; font-size:14.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:9px; list-style:none; }
+  .step > summary::-webkit-details-marker { display:none; }
+  .step > summary .ic { color:var(--accent); } .step > summary .chev { margin-left:auto; color:var(--sub); transition:transform .15s; }
+  .step[open] > summary .chev { transform:rotate(90deg); } .step[open] { padding-bottom:13px; }
+  .empty { height:100%; min-height:160px; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; color:var(--sub); }
+  .empty .ic { width:38px; height:38px; color:#a9bad3; }
+  .kv { display:grid; grid-template-columns:104px 1fr; gap:6px 10px; font-size:13.5px; margin:6px 0; }
+  .kv > div:nth-child(odd) { color:var(--sub); }
+  .bar { display:grid; grid-template-columns:44px 1fr 56px; align-items:center; gap:8px; font-size:13px; margin:5px 0; }
+  .bar .track { background:#e6ecf4; border-radius:5px; height:10px; overflow:hidden; }
+  .bar .fill { background:#9db6e8; height:100%; border-radius:5px; }
   .bar.top .fill { background:var(--accent); }
   .bar .v { text-align:right; font-variant-numeric:tabular-nums; }
-  .fact { border:1px solid var(--line); border-radius:8px; padding:9px 11px; margin:7px 0; }
+  .fact { border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin:8px 0; }
   .fact .say { line-height:1.55; }
-  .fact .src { margin-top:6px; font-size:12px; color:var(--sub); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .fact .quote { margin-top:5px; font-size:12px; color:#3d4756; background:#f6f7f9; border-left:3px solid #c9d2df; padding:4px 8px; }
-  .notice { font-size:12px; padding:8px 10px; border-radius:8px; background:var(--amber-soft); color:var(--amber); margin:8px 0; line-height:1.5; }
+  .fact .src { margin-top:6px; font-size:12.5px; color:var(--sub); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .fact .quote { margin-top:6px; font-size:12.5px; color:#3d4756; background:#f5f8fc; border-radius:8px; padding:7px 10px; }
+  .refs { margin-top:9px; padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; }
+  .refs ol { margin:4px 0 0; padding-left:18px; } .refs li { margin:3px 0; } .refs .link { text-align:left; }
+  .notice { font-size:13px; padding:10px 12px 10px 37px; border-radius:11px; background:var(--amber-soft); color:var(--amber); margin:9px 0; line-height:1.5; position:relative; }
+  .notice::before { content:""; position:absolute; left:12px; top:11px; width:17px; height:17px; background:currentColor; -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat;
+    --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 20h20zM12 10v4M12 17v.01'/%3E%3C/svg%3E"); }
   .notice.bad { background:var(--warn-soft); color:var(--warn); }
   .notice.good { background:var(--ok-soft); color:var(--ok); }
-  pre { background:#f3f5f8; padding:10px; border-radius:8px; overflow:auto; font-size:12px; max-height:420px; white-space:pre-wrap; word-break:break-all; margin:6px 0; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
-  th { color:var(--sub); font-weight:600; background:#fafbfc; }
-  details summary { cursor:pointer; color:var(--sub); font-size:12px; margin:8px 0 4px; }
-  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
-  .stats { display:flex; gap:22px; flex-wrap:wrap; margin:4px 0 10px; }
-  .stats div b { display:block; font-size:20px; }
-  .stats div span { font-size:12px; color:var(--sub); }
-  .filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
-  .filters input { padding:6px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; width:260px; }
-  .entry { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+  .notice.good::before { --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E"); }
+  pre { background:#f5f8fc; padding:11px; border-radius:10px; overflow:auto; font-size:12px; max-height:420px; white-space:pre-wrap; word-break:break-all; margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:9px; text-align:left; vertical-align:top; }
+  th { color:var(--sub); font-weight:600; font-size:12.5px; background:#f5f8fc; }
+  details summary { cursor:pointer; color:var(--sub); font-size:13px; margin:8px 0 4px; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .stats { display:flex; gap:24px; flex-wrap:wrap; margin:4px 0 10px; }
+  .stats div b { display:block; font-size:21px; }
+  .stats div span { font-size:12.5px; color:var(--sub); }
+  .filters, .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .filters input, .toolbar input, .toolbar select { padding:8px 12px; border:1px solid #cfd8e5; border-radius:10px; background:#fff; }
+  .filters input { width:260px; } .toolbar input { flex:1; min-width:150px; }
+  .toolbar label { display:flex; align-items:center; gap:6px; font-size:13.5px; }
+  .entry { border-radius:16px; box-shadow:var(--shadow); padding:15px 17px; margin-bottom:12px; background:#fff; }
   .entry .head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .entry .head b { font-size:14px; }
-  .ex { font-size:12px; color:var(--sub); margin:6px 0; }
-  /* modal */
-  #authbar { display:none; padding:9px 20px; font-size:13px; align-items:center; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  .entry .head b { font-size:15px; }
+  .ex { font-size:12.5px; color:var(--sub); margin:6px 0; }
+  /* 상담 현황 */
+  .hand { border:1.5px solid var(--accent); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+  .hand h3 { display:flex; gap:7px; align-items:center; margin:0 0 10px; }
+  .hand dl { display:grid; grid-template-columns:84px minmax(0,1fr); gap:9px 12px; margin:0 0 10px; line-height:1.55; }
+  .hand dt { color:var(--sub); } .hand dd { margin:0; min-width:0; overflow-wrap:anywhere; } .hand ul { margin:0; padding-left:17px; }
+  #hist .tile { background:#fff; box-shadow:var(--shadow); padding:15px 17px; } #hist .tile b { font-size:24px; }
+  #hist .tile.now { background:var(--warn-soft); }
+  .cases { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:14px; align-items:start; }
+  .rows { display:flex; flex-direction:column; max-height:calc(100vh - 330px); min-height:260px; overflow-y:auto; margin:0 -8px; }
+  .rowbtn { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:11px; align-items:center; border:0; border-bottom:1px solid var(--line); background:none; text-align:left; padding:10px 8px; cursor:pointer; flex:none; }
+  .rowbtn:hover { background:#f5f8fc; } .rowbtn.on { background:var(--accent-soft); border-radius:11px; }
+  .rowbtn .dot { width:38px; height:38px; border-radius:12px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; } .rowbtn.on .dot { background:#fff; }
+  .rowbtn .t { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .rowbtn .side { display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
+  #histView { max-height:calc(100vh - 210px); overflow-y:auto; }
+  .talk { display:flex; flex-direction:column; gap:10px; background:#f5f8fc; border-radius:14px; padding:14px; }
+  /* 본인 확인 */
+  #verify { display:none; background:#fff; border-top:3px solid #c2620a; padding:12px 14px; font-size:13.5px; max-height:46%; overflow-y:auto; flex:none; }
+  #verify.on { display:block; }
+  #verify .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:9px; }
+  #verify input { padding:9px 12px; border:1px solid #cfd8e5; border-radius:10px; width:150px; flex:1 1 130px; }
+  /* 로그인 알림·원문 창 */
+  #authbar { display:none; margin:12px 22px 0; border-radius:13px; padding:10px 16px; font-size:13.5px; align-items:center; gap:10px; flex-wrap:wrap; }
   #authbar.on { display:flex; }
-  body:has(#authbar.on) #chat { height:calc(100vh - 134px); }
   #authbar.need { background:var(--amber-soft); color:var(--amber); }
   #authbar.wait { background:var(--accent-soft); color:var(--accent); }
   #authbar.bad { background:var(--warn-soft); color:var(--warn); }
   #authbar.good { background:var(--ok-soft); color:var(--ok); }
-  #authbar .tail { flex-basis:100%; font-size:11px; color:var(--sub); white-space:pre-wrap; }
+  #authbar .tail { flex-basis:100%; font-size:12px; color:var(--sub); white-space:pre-wrap; }
   #authbar a { color:inherit; font-weight:600; }
-  .authlink { border:0; background:none; color:var(--sub); font:inherit; font-size:12px; cursor:pointer; text-decoration:underline; padding:0; }
-  #modal { position:fixed; inset:0; background:rgba(20,26,36,.45); display:none; align-items:center; justify-content:center; z-index:10; }
+  #modal { position:fixed; inset:0; background:rgba(15,30,60,.5); display:none; align-items:center; justify-content:center; z-index:10; }
   #modal.on { display:flex; }
-  #modal .box { background:#fff; border-radius:12px; width:min(900px,92vw); max-height:86vh; display:flex; flex-direction:column; }
-  #modal .top { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:flex-start; }
-  #modal .body { padding:14px 16px; overflow-y:auto; white-space:pre-wrap; line-height:1.6; font-size:13px; }
+  #modal .box { background:#fff; border-radius:18px; width:min(900px,94vw); max-height:88vh; display:flex; flex-direction:column; }
+  #modal .top { padding:16px 18px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:flex-start; }
+  #modal .body { padding:16px 18px; overflow-y:auto; white-space:pre-wrap; line-height:1.65; font-size:14px; }
   mark { background:#ffe58a; padding:0 1px; }
+  #detailToggle { display:none; } #detailToggle[hidden] { display:none !important; }
+  .card a { color:var(--accent); }
+  @media (max-width:1100px) { #app { grid-template-columns:66px minmax(0,1fr); } #side { padding:14px 8px; } #side .brand div, #side nav button span, #side .group, #side .modelbox { display:none; } nav button { justify-content:center; } .brand { justify-content:center; padding:0 0 12px; } }
+  @media (max-width:760px) {
+    #app { display:block; padding-bottom:62px; } main { padding:10px; }
+    #side { position:fixed; inset:auto 0 0 0; height:62px; z-index:5; flex-direction:row; padding:4px 6px; overflow-x:auto; } #side .brand { display:none; }
+    nav { flex-direction:row; flex:1; justify-content:space-between; } nav button { flex:1 1 0; min-width:0; flex-direction:column; gap:2px; padding:6px 0; } #side nav button span { display:block; font-size:10.5px; letter-spacing:-.6px; }
+    #topbar { padding:10px 12px 0; min-height:0; } #topbar h1 { font-size:17px; } .seg button { padding:6px 9px; font-size:13px; } #authbar { margin:8px 10px 0; }
+    #chat, body.customer #chat { grid-template-columns:minmax(0,1fr); height:calc(100vh - 134px); height:calc(100dvh - 134px); }
+    #detail { display:none; } body.showdetail:not(.customer) #detail { display:block; } body.showdetail:not(.customer) #chatbox { display:none; }
+    #detailToggle { display:inline-flex; align-items:center; gap:5px; } body.customer #detailToggle { display:none; }
+    .grid2, .cases { grid-template-columns:minmax(0,1fr); } .rows { max-height:46vh; } #histView { max-height:none; }
+    .card { padding:15px; } .card table:not(.fit) { display:block; overflow-x:auto; } .card table:not(.fit) td { min-width:84px; }
+    .quick .dot { width:42px; height:42px; } .tag { white-space:normal; } .filters input { width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>FinBridge 상담 에이전트 시험</h1>
-  <nav>
-    <button data-tab="chat" class="on">챗봇</button>
-    <button data-tab="struct">구조도</button>
-    <button data-tab="hist">대화 기록</button>
-    <button data-tab="top4">판단 지식베이스</button>
-    <button data-tab="fraud">담당별 지식베이스</button>
-    <button data-tab="src">공식 자료</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 16v-4M12.500 16V8M17 16v-6"/></symbol><symbol id="i-flow" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol><symbol id="i-rule" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-3 7h6zM19 7l-3 7h6z"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h14v-4M9 7h7"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h11v3"/><rect x="4" y="8" width="17" height="12" rx="2"/><path d="M16.500 14h.01"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="M12 8v4M12 15.500v.01"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-7 8-7s8 3 8 7"/></symbol><symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.500"/><rect x="17" y="13" width="4" height="6" rx="1.500"/><path d="M19 19c0 2-2 2.500-5 2.500"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol><symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.500"/><circle cx="17" cy="17" r="2.500"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.500c-.6-1-1.600-1.500-3-1.500-3.500 0-3.500 3.700 0 4s3.500 4 0 4c-1.500 0-2.500-.6-3-1.600M12 6v12"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
+<div id="app">
+<aside id="side">
+  <div class="brand"><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg><div><b>FinBridge</b><span>상담 에이전트 시험</span></div></div>
+  <nav aria-label="화면 고르기">
+    <div class="group">운영</div>
+    <button data-tab="chat" title="상담" class="on"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>상담</span></button>
+    <button data-tab="hist" title="상담 현황"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>상담 현황</span></button>
+    <div class="group">답변 자료</div>
+    <button data-tab="fraud" title="담당별 지식"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>담당별 지식</span></button>
+    <button data-tab="src" title="공식 자료"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>공식 자료</span></button>
+    <div class="group">판단·시험</div>
+    <button data-tab="top4" title="판단 기준"><svg class="ic" aria-hidden="true"><use href="#i-rule"/></svg><span>판단 기준</span></button>
+    <button data-tab="cases" title="고정 답·시험"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>고정 답·시험</span></button>
+    <button data-tab="struct" title="구조도"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span>구조도</span></button>
   </nav>
-  <div class="modelbox">
-    <span>판단: Decision 2</span>
-    <span>답변 모델: Gemini 3.8 Flash <span id="gapi" class="muted"></span></span>
-    <button class="authlink" id="authCheck" style="display:none">로그인 확인</button>
-  </div>
-</header>
+  <div class="modelbox"><span>판단: Decision 2</span><span>답변: Gemini 3.8 Flash</span><span id="gapi"></span>
+    <button class="authlink" id="authCheck" style="display:none">Google 로그인 확인</button></div>
+</aside>
+<div>
+<div id="topbar"><h1 id="title"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>상담</h1>
+  <div class="seg" id="view" role="group" aria-label="보는 사람"><button data-v="customer"><svg class="ic s" aria-hidden="true"><use href="#i-person"/></svg>고객 화면</button><button data-v="staff"><svg class="ic s" aria-hidden="true"><use href="#i-headset"/></svg>관리자 화면</button></div>
+  <button class="ghost" id="detailToggle"><svg class="ic s" aria-hidden="true"><use href="#i-search"/></svg><span>판단 보기</span></button></div>
 <div id="authbar"></div>
 
 <main>
   <section class="tab on" id="tab-chat">
     <div id="chat">
       <div class="card" id="chatbox">
-        <div id="statebar"></div>
-        <div id="log">
-          <div class="muted" id="intro">고객이 할 말을 입력하세요. 상위 에이전트가 담당(일반·대출·사기·카드)을 정하고, 상담이 끝날 때까지 기억합니다.
-이어지는 말은 담당을 유지하고, 새 용건이면 담당을 바꾸고, 사기가 의심되면 언제든 사기로 보냅니다. 사기 예방만 물으면 사기 담당이 답하고 원래 담당으로 돌아갑니다. 용건을 모르면 한 번만 되묻습니다.
-사기만 지식베이스의 사실로 답합니다. 일반·대출·카드는 지식베이스가 아직 없어 상담원 연결만 안내합니다.</div>
-        </div>
-        <div class="examples" id="examples"><span class="muted">예시(Claude가 쓴 문장, 차례로 눌러 보세요):</span></div>
+        <div class="appbar"><div class="line"><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg><select id="bank" aria-label="은행"></select><button class="iconbtn" id="reset"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg>새 상담</button></div>
+          <div id="bankNote"></div></div>
+        <div id="statebar" class="staff"></div>
+        <div id="log" aria-live="polite"></div>
+        <div id="verify"></div>
+        <details class="examples staff"><summary>시험 문장 (Claude가 쓴 문장)</summary><div class="list" id="examples"></div></details>
         <div id="inputrow">
-          <textarea id="text" placeholder="예: 검사라는 사람이 제 계좌가 범죄에 쓰였다고 안전계좌로 옮기래요"></textarea>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            <button class="primary" id="send" style="flex:1">보내기</button>
-            <button class="ghost" id="reset">새 상담</button>
-          </div>
+          <textarea id="text" rows="1" placeholder="궁금한 것을 입력하세요" aria-label="고객이 할 말"></textarea>
+          <button class="primary" id="send" aria-label="보내기" title="보내기"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
         </div>
       </div>
-      <div class="card" id="detail"><div class="muted">봇의 답을 누르면 자세한 내용이 여기에 나옵니다.</div></div>
+      <div class="card" id="detail"></div>
     </div>
   </section>
 
-  <section class="tab" id="tab-struct"><div class="card"><h2>지금 동작하는 구조</h2>
-    <div class="muted">탭을 열 때마다 새로 그립니다. 지식베이스의 항목 수와 준비 상태는 실제 파일에서 읽습니다. <a href="/structure.svg" target="_blank">크게 보기</a></div>
-    <img id="structImg" alt="상담 에이전트 구조도" style="width:100%;margin-top:10px"></div>
-    <div class="card" style="margin-top:14px"><h2>제안: 본인 확인과 업무 처리를 더한 구조</h2>
-    <div class="muted">아직 만들지 않았습니다. 주황색이 새로 만들 부분입니다. <a href="/structure-plan.svg" target="_blank">크게 보기</a></div>
-    <img id="structPlanImg" alt="본인 확인과 업무 처리를 더한 제안 구조도" style="width:100%;margin-top:10px"></div></section>
+  <section class="tab" id="tab-struct"><div class="card">
+    <div class="seg" id="structPick" style="margin:0 0 10px;flex-wrap:wrap"></div>
+    <div class="muted" id="structNote"></div>
+    <a id="structLink" target="_blank"><img id="structImg" alt="" style="width:100%;margin-top:10px;display:block"></a></div></section>
   <section class="tab" id="tab-hist"></section>
   <section class="tab" id="tab-top4"><div class="card muted">불러오는 중…</div></section>
   <section class="tab" id="tab-fraud"><div class="card muted">불러오는 중…</div></section>
   <section class="tab" id="tab-src"><div class="card muted">불러오는 중…</div></section>
+  <section class="tab" id="tab-cases"></section>
 </main>
 
 <div id="modal"><div class="box">
-  <div class="top"><div style="flex:1" id="mHead"></div><button class="ghost" id="mClose">닫기</button></div>
+  <div class="top"><div style="flex:1" id="mHead"></div><button class="ghost" id="mClose" aria-label="닫기"><svg class="ic s" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="body" id="mBody"></div>
+</div></div>
 </div></div>
 
 <script>
@@ -167,26 +256,68 @@ const fmtSec = v => v == null ? "–" : v.toFixed(2) + "초";
 const newSession = () => crypto.randomUUID();
 let session = newSession(), results = [], fraud = null, top4 = null;
 
-// ---------- tabs & model
+const ic = (n, c = "") => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const CAT = {"일반":"wallet", "대출":"bank", "사기":"shield", "카드":"card"};
+const catTag = c => `<span class="tag cat">${ic(CAT[c] ?? "chat", "s")}${esc(c ?? "담당 미정")}</span>`;
+
+// ---------- 화면 고르기
+const STRUCTS = [["전체 구조", "/structure.svg", "지금 동작하는 구조입니다. 항목 수와 준비 상태는 실제 파일에서 읽습니다."],
+  ["자세한 단계", "/structure-detail.svg", "고객 말이 들어와서 답이 나갈 때까지의 모든 단계입니다. 파란색은 AI, 흰색은 프로그램 규칙, 노란색은 자료입니다."],
+  ["본인 확인과 업무", "/structure-plan.svg", "조회 다섯 가지와 이체 한도 낮추기가 동작하고, 나머지는 은행별 규칙대로 안내합니다."],
+  ["자료 연결", "/structure-data.svg", "자료마다 어디에서, 언제 쓰는지와 AI 모델에 보내는지를 보여 줍니다."],
+  ["바꿀 구조 제안", "/structure-change.svg", "검토용입니다. 파란색은 지금 동작하고, 주황색 점선은 아직 만들지 않은 곳입니다."]];
+let structAt = 0;
+function drawStruct(i = structAt) {
+  structAt = i;
+  $("#structPick").innerHTML = STRUCTS.map((x, k) => `<button data-k="${k}" class="${k === i ? "on" : ""}">${x[0]}</button>`).join("");
+  $("#structPick").querySelectorAll("button").forEach(b => b.onclick = () => drawStruct(+b.dataset.k));
+  $("#structNote").textContent = STRUCTS[i][2] + " 그림을 누르면 크게 열립니다.";
+  $("#structImg").alt = STRUCTS[i][0]; $("#structLink").href = STRUCTS[i][1]; $("#structImg").src = STRUCTS[i][1] + "?t=" + Date.now();
+}
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
+  $("#title").innerHTML = b.querySelector(".ic").outerHTML + b.title;
+  $("#view").style.display = b.dataset.tab === "chat" ? "" : "none"; $("#detailToggle").hidden = b.dataset.tab !== "chat";
   if (b.dataset.tab === "hist") renderHistory();
-  if (b.dataset.tab === "struct") { $("#structImg").src = "/structure.svg?t=" + Date.now(); $("#structPlanImg").src = "/structure-plan.svg?t=" + Date.now(); }
+  if (b.dataset.tab === "cases") renderCases();
+  if (b.dataset.tab === "struct") drawStruct();
 });
+// 고객 화면은 답과 근거만, 관리자 화면은 판단 과정까지 보여 준다
+function setView(v) {
+  document.body.classList.toggle("customer", v === "customer"); if (v === "customer") document.body.classList.remove("showdetail");
+  document.querySelectorAll("#view button").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+  try { localStorage.setItem("view", v); } catch {}
+}
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => setView(b.dataset.v));
+$("#detailToggle").onclick = () => { $("#detailToggle span").textContent = document.body.classList.toggle("showdetail") ? "대화 보기" : "판단 보기"; };
+{ let v = null; try { v = localStorage.getItem("view"); } catch {} setView(v ?? (innerWidth <= 760 ? "customer" : "staff")); }
 // ---------- chat
-const EXAMPLES = ["여보세요", "대출 만기 연장하려면 뭘 준비해야 하나요?", "그건 언제까지 내면 돼요?", "혹시 보이스피싱 예방하려면 뭘 해 두면 좋아요?", "그럼 대출 연장은 앱으로도 되나요?", "그리고 카드를 잃어버렸어요",
+const EXAMPLES = ["어제 들어온 50만 원 누가 보낸 거예요?", "이체 한도 300만 원으로 낮춰 주세요", "이체 한도 올려 주세요", "잔액 좀 알려 주세요", "여보세요", "대출 만기 연장하려면 뭘 준비해야 하나요?", "중도상환수수료가 얼마예요?", "제 대출 잔액이 얼마 남았어요?", "모르는 돈이 제 통장에서 빠져나갔어요", "제가 신청한 적 없는 돈을 빌렸다고 문자가 왔어요", "그건 언제까지 내면 돼요?", "혹시 보이스피싱 예방하려면 뭘 해 두면 좋아요?", "그럼 대출 연장은 앱으로도 되나요?", "그리고 카드를 잃어버렸어요",
   "근데 아까 검사라는 사람이 전화해서 안전계좌로 돈을 옮기래요", "제 번호는 010-1234-5678이에요", "상담원 바꿔 주세요"];
+const QUICK = [["wallet", "잔액 조회", "잔액 좀 알려 주세요"], ["receipt", "거래내역", "거래내역 보여 주세요"], ["search", "입금자 확인", "어제 들어온 50만 원 누가 보낸 거예요?"], ["gauge", "이체 한도", "이체 한도가 얼마예요?"],
+  ["bank", "내 대출", "제 대출 잔액이 얼마 남았어요?"], ["percent", "대출 안내", "중도상환수수료가 얼마예요?"], ["shield", "금융사기", "보이스피싱을 당한 것 같아요"], ["headset", "상담원", "상담원 바꿔 주세요"]];
+function hello() {
+  $("#log").innerHTML = `<div class="hello"><b class="big">무엇을 도와드릴까요?</b><span class="muted">아래에서 고르거나 직접 입력해 주세요.</span>
+    <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}" title="${esc(q[2])}"><span class="dot">${ic(q[0])}</span>${q[1]}</button>`).join("")}</div></div>`;
+  $("#log").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { if (!$("#send").disabled) send(QUICK[b.dataset.q][2]); });
+  $("#detail").innerHTML = `<div class="empty">${ic("search")}<b>아직 상담이 없습니다</b><span>고객 말을 보내면 담당, 긴급도, 답변 근거가 여기에 나옵니다.</span></div>`;
+}
 function showState(st) {
   const tag = (c, t) => `<span class="tag ${c}">${esc(t)}</span>`;
-  $("#statebar").innerHTML = "<b>상담 상태</b>" + (!st ? tag("", "아직 담당 없음")
-    : tag("cat", "담당: " + (st.current ?? "미정")) + tag(st.urgency === "긴급" ? "now" : "", "긴급도: " + st.urgency)
-      + tag("", "되묻기: " + (st.asked ? "사용함" : "안 씀")) + (st.visited.length ? tag("", "지나온 담당: " + st.visited.join(" → ")) : ""));
+  $("#statebar").innerHTML = (!st ? tag("", "아직 담당 없음")
+    : catTag(st.current) + tag(st.urgency === "긴급" ? "now" : "", "긴급도: " + st.urgency)
+      + tag("", "되묻기: " + (st.asked ? "사용함" : "안 씀")) + (st.visited.length ? tag("", "지나온 담당: " + st.visited.join(" → ")) : "")
+      + (st.checking ? tag("after", "본인 거래인지 확인 중 (조회만 가능, 변경은 막음)") : ""));
 }
 function addMsg(cls, html) {
   const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
   $("#log").appendChild(d); $("#log").scrollTop = $("#log").scrollHeight; return d;
 }
+// 답변 근거: 누르면 받아 둔 글에서 그 부분을 표시하고, PDF가 있으면 그 쪽을 연다
+const refLink = f => `<button class="link" onclick="event.stopPropagation(); openSource(${esc(JSON.stringify(f.source))}, ${esc(JSON.stringify(f.quote))}, ${f.page ?? "null"})">${esc(f.label ?? (srcText(f.source) + " · " + f.title))}</button>`;
+function srcText(sid) { if (sid.startsWith("law:")) return sid.slice(4); const s = fraud?.sources?.[sid]; return s ? `${s["기관"]} ${s["내용"]}` : sid; }
+const refs = facts => !facts.length ? "" : `<div class="refs"><b>답변 근거</b> <span class="muted">누르면 원문이 열립니다</span><ol>${facts.map(f => `<li>${refLink(f)}</li>`).join("")}</ol></div>`;
 function handoffTag(h) {
   if (!h) return "";
   return `<span class="tag ${h === "즉시" ? "now" : h === "안내 후" ? "after" : ""}">상담원 연결: ${esc(h)}</span>`;
@@ -200,33 +331,107 @@ async function send(text) {
   const w = addMsg("wait", "처리하는 중…");
   try {
     const r = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"},
-                                       body: JSON.stringify({text, session: sid})});
-    const d = await r.json();
+                                       body: JSON.stringify({text, session: sid, bank: $("#bank").value, stream: true})});
+    const t0 = performance.now(), reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", d = null, first = null;
+    for (;;) {   // 확인이 끝난 문장부터 한 줄씩 온다
+      const {done, value} = await reader.read();
+      buf += dec.decode(value ?? new Uint8Array(), {stream: !done});
+      const lines = buf.split("\n"); buf = done ? "" : lines.pop();
+      for (const l of lines.filter(Boolean)) {
+        const x = JSON.parse(l);
+        if (x.say && sid === session) {
+          if (first === null) { first = (performance.now() - t0) / 1000; w.className = "msg bot"; w.textContent = ""; }
+          w.textContent += (w.textContent ? " " : "") + x.say; $("#log").scrollTop = $("#log").scrollHeight;
+        } else d = x.done ?? x;
+      }
+      if (done) break;
+    }
+    d.first = first ?? (performance.now() - t0) / 1000;
     w.remove();
     if (sid !== session) return;   // 답을 기다리는 동안 새 상담을 시작했다
     if (d.error) { addMsg("err", esc(d.error)); if (d.auth) showAuth("need"); return; }
     showState(d["상태"]);
+    showVerify(d["업무"]);
     const i = results.push(d) - 1;
     const j = d["판단"], a = d["답변"];
     const g = d["결정"], hidden = Object.entries(d["가린 정보"]);
-    const tags = [`<span class="tag cat">${esc(g.category ?? "담당 미정")}</span>`, `<span class="tag">${esc(g.reason)}</span>`,
-                  g.action !== "담당" ? `<span class="tag now">${esc(g.action === "상담원" ? "상담원 요청" : g.action)}</span>` : "",
-                  `<span class="tag ${g.urgency === "긴급" ? "now" : g.urgency === "일반" ? "" : "after"}">긴급도 ${esc(g.urgency)}</span>`,
+    const human = !!d["연결 까닭"];
+    const tags = [catTag(g.category), g.urgency !== "일반" ? `<span class="tag ${g.urgency === "긴급" ? "now" : "after"}">${ic("alert", "s")}${esc(g.urgency)}</span>` : "",
+                  human ? `<span class="tag now">${ic("headset", "s")}상담원 연결</span>` : "",
                   j["대체 이유"] ? `<span class="tag low">판단 모델 실패</span>` : "",
-                  hidden.length ? `<span class="tag after">가림: ${esc(hidden.map(([k, n]) => k + " " + n).join(", "))}</span>` : "",
-                  a ? `<span class="tag">사실 ${a["사실"].length}개 사용</span>` + handoffTag(a["상담원 연결"]) : "",
-                  `<span class="tag">${fmtUsd(d["비용 합"])}</span>`];
-    const m = addMsg("bot", esc(d.reply) + `<div class="tags">${tags.join("")}</div>`);
+                  hidden.length ? `<span class="tag after">${ic("lock", "s")}가림: ${esc(hidden.map(([k, n]) => k + " " + n).join(", "))}</span>` : "",
+                  `<span class="tag">${ic("clock", "s")}${fmtSec(d.first)}</span>`];
+    const m = addMsg("bot", esc(d.reply) + refs(a?.["사실"] ?? d["확인 단계"]?.["근거"] ?? []) + `<div class="tags staff">${tags.join("")}</div>`);
     m.onclick = () => select(i, m);
     select(i, m);
   } catch (e) { w.remove(); addMsg("err", "서버에 연결하지 못했습니다: " + esc(e)); }
   finally { $("#send").disabled = false; $("#text").focus(); }
 }
+// ---------- 본인 확인: 대화창과 따로 보내고, 보낸 값은 화면에도 남기지 않는다
+const TOPICS = {prepay:"중도상환수수료", overdue:"연체이자", cut:"금리인하요구권", withdraw:"대출 철회", method:"상환 방식", rate_type:"고정금리와 변동금리", extend:"신용대출 만기 연장"};
+const CHECKS = {withdrawal:"모르는 출금", loan:"모르는 대출", danger:"위험 신호", other:"그 밖의 말", mine:"본인 거래", not_mine:"본인 거래 아님·모름", detail:"날짜·금액으로 찾기", quit:"그만둠", ask:"사기 관련 질문", unclear:"분명하지 않음"};
+const TASKS = {deposit_sender: "입금자 확인", balance: "잔액 조회", history: "거래내역 조회", limit_check: "이체 한도 확인", limit_lower: "이체 한도 낮추기", limit_raise: "이체 한도 올리기",
+  transfer: "이체", auto_transfer: "자동이체 신청·해지", deposit_account: "예금·적금 가입과 해지", lost_report: "분실신고", info_change: "고객정보 변경", password_reset: "비밀번호 오류 해제",
+  card_lost: "카드 분실신고", card_limit: "카드 이용한도 확인", card_bill: "카드 결제금액 확인", loan_check: "대출 조회", loan_pay: "대출이자 납부와 상환", loan_extend: "대출 만기 연장", cancel: "그만두기"};
+let banks = null;
+fetch("/api/banks").then(r => r.json()).then(d => {
+  banks = d.banks;
+  $("#bank").innerHTML = Object.entries(banks).map(([k, b]) => `<option value="${k}" ${k === d.default ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+  const note = () => { $("#bankNote").textContent = `${d.checked}에 확인한 공식 안내 기준. 실제 은행과 연결되어 있지 않습니다.` + (banks[$("#bank").value].note ? " " + banks[$("#bank").value].note : ""); };
+  $("#bank").onchange = () => { note(); $("#reset").click(); };
+  note();
+});
+let people = null;
+async function showVerify(w) {
+  const box = $("#verify"), stage = w?.["입력창"];
+  const form = stage === "정보" || stage === "비밀번호";
+  box.classList.toggle("on", form || stage === "동의" || stage === "확인");
+  if (stage === "확인") {
+    box.innerHTML = `${ic("lock", "s")} <b>${esc(w["업무"])}</b> <span class="tag after">가상 데이터</span> <span class="muted">누르거나 대화창에 답해 주세요.</span>
+      <div class="row"><button class="ghost" data-say="제가 아는 거래예요">제가 아는 거래예요</button><button class="ghost" data-say="모르는 거래예요">모르는 거래예요</button></div>`;
+    box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { box.classList.remove("on"); send(b.dataset.say); });
+    return;
+  }
+  if (stage === "동의") {
+    box.innerHTML = `${ic("lock", "s")} <b>변경 확인</b> <span class="tag after">가상 데이터</span> <span class="muted">누르거나 대화창에 답해 주세요. 동의하기 전에는 바뀌지 않습니다.</span>
+      <div class="row"><button class="primary" data-say="네, 변경해 주세요">네, 변경해 주세요</button><button class="ghost" data-say="아니요">아니요</button></div>`;
+    box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { box.classList.remove("on"); send(b.dataset.say); });
+    return;
+  }
+  if (!form) { box.innerHTML = ""; return; }
+  people ??= await fetch("/api/virtual-customers").then(r => r.json());
+  box.innerHTML = `${ic("lock", "s")} <b>본인 확인</b> <span class="tag after">가상 데이터</span> <span class="muted">${esc(w["업무"])} · 여기에 넣은 값은 AI 모델과 대화 기록에 남지 않습니다.</span>`
+    + `<form class="row" autocomplete="off">` + (stage === "정보"
+      ? `<input name="account" inputmode="numeric" placeholder="계좌번호" aria-label="계좌번호"><input name="name" placeholder="이름" aria-label="이름"><input name="birth" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리" aria-label="생년월일 6자리">`
+      : `<input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="계좌 비밀번호 4자리" aria-label="계좌 비밀번호 4자리">`)
+    + `<button class="primary" type="submit">확인</button></form>`
+    + (stage === "정보" ? `<div class="row"><span class="muted">시험용 가상 고객:</span>${people.map((c, i) => `<button type="button" class="ghost" data-i="${i}" title="${esc(c.note)}">${esc(c.name)} (${esc(c.note)})</button>`).join("")}</div>`
+      : `<div class="muted">실제 비밀번호를 넣지 마세요. 가상 비밀번호: ${people.map(c => esc(c.name) + " " + esc(c.pin)).join(", ")}</div>`)
+    + `<div><button type="button" class="ghost" id="clearFails">틀린 횟수 초기화(시험용)</button></div>`;
+  $("#clearFails").onclick = async () => { await fetch("/api/virtual-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body: "{}"}); $("#clearFails").textContent = "초기화했습니다"; };
+  const f = box.querySelector("form");
+  box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { for (const k of ["account", "name", "birth"]) f[k].value = people[b.dataset.i][k]; });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const sid = session, body = {session: sid, ...Object.fromEntries(new FormData(f))};
+    f.querySelector("button").disabled = true;
+    try {
+      const d = await fetch("/api/verify", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(r => r.json());
+      if (sid !== session) return;
+      if (d.error) { addMsg("err", esc(d.error)); showVerify(null); return; }
+      addMsg("user", "(본인 확인 창에 입력함)");
+      addMsg("bot", esc(d.reply) + refs(d["근거"] ?? []) + `<div class="tags staff">${catTag(d["상태"].current ?? "일반")}<span class="tag ${d["업무"]["처리"] === "상담원" ? "now" : "after"}">${d["업무"]["처리"] === "상담원" ? "상담원 연결" : "프로그램이 처리 (모델 사용 안 함)"}</span></div>`
+        + (d.reply !== d["기록"] ? `<div class="muted staff" style="margin-top:6px">모델과 기록에 남는 말: ${esc(d["기록"])}</div>` : "")).style.cursor = "default";
+      showVerify(d["업무"]);
+    } catch (e) { addMsg("err", "서버에 연결하지 못했습니다: " + esc(e)); f.querySelector("button").disabled = false; }
+  };
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
 $("#send").onclick = () => send();
 $("#text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
-$("#reset").onclick = () => { session = newSession(); results = []; $("#log").innerHTML = ""; showState(null);
-  $("#detail").innerHTML = '<div class="muted">새 상담을 시작했습니다.</div>'; };
-showState(null);
+$("#reset").onclick = () => { session = newSession(); results = []; hello(); showState(null); showVerify(null); };
+showState(null); hello();
 
 function bars(probs) {
   const order = ["일반","대출","사기","카드"];
@@ -236,8 +441,8 @@ function bars(probs) {
 }
 function factCard(f) {
   return `<div class="fact"><div class="say">${esc(f.say)}</div>
-    <div class="src"><span class="tag">${esc(f.id ?? "")}</span>${srcLabel(f.source)}
-      <button class="link" onclick='openSource(${JSON.stringify(f.source)}, ${JSON.stringify(f.quote)})'>원문에서 보기</button></div>
+    <div class="src"><span class="tag">${esc(f.id ?? "")}</span>${f.label ? `<span>${esc(f.label)}</span>` : srcLabel(f.source)}
+      <button class="link" onclick="openSource(${esc(JSON.stringify(f.source))}, ${esc(JSON.stringify(f.quote))}, ${f.page ?? "null"})">원문에서 보기</button></div>
     <div class="quote">원문: ${esc(f.quote)}</div></div>`;
 }
 function srcLabel(sid) {
@@ -249,7 +454,12 @@ function select(i, el) {
   document.querySelectorAll(".msg.bot").forEach(x => x.classList.toggle("sel", x === el));
   const d = results[i], j = d["판단"], a = d["답변"], g = d["결정"], hidden = Object.entries(d["가린 정보"]);
   const pct = v => (v*100).toFixed(1) + "%", T = top4?.turn;
-  let h = `<h4 style="margin-top:0">1. 입력 보호</h4><div style="line-height:1.55">${esc(d["고객 말"])}</div>
+  const human = !!d["연결 까닭"];
+  const tile = (i, n, v, c = "") => `<div class="tile ${c}"><span>${ic(i, "s")}${n}</span><b>${esc(v)}</b></div>`;
+  const how = d["업무"]["처리"] && !a ? "정해진 업무 안내" : !a ? "정해진 문장" : a["고정"] ? "고정 답" : a["문서"] ? "은행 문서 검색" : "사기 지식베이스";
+  const tiles = `<div class="tiles">${tile(CAT[g.category] ?? "chat", "담당", g.category ?? "미정")}${tile("alert", "긴급도", g.urgency, g.urgency === "긴급" ? "now" : g.urgency === "일반" ? "" : "after")}
+    ${tile("headset", "상담원 연결", human ? "연결" : a?.["상담원 연결"] === "안내 후" ? "안내 후" : "필요 없음", human ? "now" : a?.["상담원 연결"] === "안내 후" ? "after" : "")}${tile("book", "답을 만든 곳", how)}${tile("clock", "첫 문장까지", fmtSec(d.first))}${tile("coin", "비용(추정)", fmtUsd(d["비용 합"]))}</div>`;
+  let h = `<h4>1. 입력 보호</h4><div style="line-height:1.55">${esc(d["고객 말"])}</div>
     <div class="muted">${hidden.length ? "가린 정보: " + esc(hidden.map(([k, n]) => `${k} ${n}개`).join(", ")) : "가린 정보 없음"}. 모델에는 위 글만 보냅니다. 이름과 주소는 아직 가리지 못합니다.</div>`;
   h += `<h4>2. 상위 판단 (${esc(j["모델"])})</h4>`;
   if (j["대체 이유"]) h += `<div class="notice">Decision 2가 실패했습니다. 담당이 있으면 유지하고, 없으면 Gemini 3.8 Flash가 분류합니다. 이유: ${esc(j["대체 이유"])}</div>`;
@@ -264,23 +474,56 @@ function select(i, el) {
   }
   if (Object.keys(g["확률"] || {}).length) h += `<h4>카테고리 확률${g.reason === "이어지는 말" ? " (이어지는 말이라 쓰지 않음)" : g.reason.startsWith("사기") ? " (사기 신호가 먼저라 쓰지 않음)" : ""}</h4>` + bars(g["확률"]);
   h += `<details><summary>판단 모델에 보낸 글</summary><pre>${esc(JSON.stringify(j.request, null, 1))}</pre></details>`;
+  const ck = d["확인 단계"]?.["판단"];
+  if (ck) h += `<h4>본인 거래인지 확인하는 단계 (${esc(ck["모델"])})</h4>` + (ck["실패"] ? `<div class="notice">판단 실패: ${esc(ck["실패"])}</div>` : "")
+    + `<table><tr><th>${ck["질문"] === "start" ? "어떤 걱정인지" : "고객의 대답"}</th><th>확률</th></tr>${Object.entries(ck["확률"]).sort((x, y) => y[1] - x[1]).map(([k, v]) => `<tr><td>${k === ck["고름"] ? "<b>" : ""}${esc(CHECKS[k] ?? k)}${k === ck["고름"] ? "</b>" : ""}</td><td>${pct(v)}</td></tr>`).join("")}</table>
+    <div class="muted">${fmtSec(ck["초"])} · 질문과 안내 문장은 rebuild/kb/fraud_check.yaml</div><details><summary>확인 단계 모델에 보낸 글</summary><pre>${esc(JSON.stringify(ck.request, null, 1))}</pre></details>`;
+  const t = d["업무 판단"];
+  if (t) h += `<h4>전화 업무인지 판단 (${esc(t["모델"])})</h4>` + (t["실패"] ? `<div class="notice">판단 실패로 업무를 진행하지 않았습니다: ${esc(t["실패"])}</div>` : "")
+    + `<table><tr><th>업무</th><th>확률</th></tr>${Object.entries(t["확률"]).map(([k, v]) => `<tr><td>${esc(TASKS[k] ?? "해당 없음")}</td><td>${pct(v)}</td></tr>`).join("")}</table>
+    <div class="muted">${fmtSec(t["초"])} · 입력 ${t["입력"] ?? "–"} · ${fmtUsd(t["비용"])}</div><details><summary>업무 판단 모델에 보낸 글</summary><pre>${esc(JSON.stringify(t.request, null, 1))}</pre></details>`;
+  const top = t?.["대표 질문"];
+  if (top) h += `<h4>대표 질문인지 판단 (업무 판단과 한 번에 물음)</h4><table><tr><th>대표 질문</th><th>확률</th></tr>${Object.entries(top["확률"]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => `<tr><td>${esc(TOPICS[k] ?? "그 밖의 말")}</td><td>${pct(v)}</td></tr>`).join("")}</table>
+    <div class="muted">70% 이상이면 고정 답을 쓰고, 아니면 문서에서 찾습니다.</div>`;
   h += `<h4>3. 답변</h4>`;
-  if (!a) {
+  if (d["업무"]["처리"]) h += `<div class="notice good">${a?.["사실"].length ? (a["고정"] ? "고정 답" : "문서에서 찾은 답") + " 뒤에 업무 안내를 붙였습니다. 업무 안내는" : "업무 안내는"} 프로그램이 정해진 문장으로 만들었습니다.</div>`;
+  if (d["업무"]["처리"] && !a) {
+    h += (d["확인 단계"]?.["근거"] ?? []).map(factCard).join("");
+  } else if (!a) {
     h += `<div class="notice">${g.action === "담당" ? esc(g.category) + " 지식베이스가 아직 없어 답을 만들지 않았습니다. " : ""}정해진 안내 문장입니다.</div>`;
+  } else if (a["고정"]) {
+    h += `<div class="notice good">대표 질문 '${esc(a["고정"])}'의 고정 답입니다. AI가 쓰지 않았고, 문장은 rebuild/kb/loan_fixed.yaml에 있습니다.</div>` + a["사실"].map(factCard).join("");
   } else {
     h += `<div class="kv"><div>모델</div><div>${esc(a["모델"])}</div>
           <div>상담원 연결</div><div>${esc(a["상담원 연결"] ?? "쓴 사실 없음")} <span class="muted">(쓴 항목 중 가장 급한 값)</span></div>
           <div>시간·토큰</div><div>${fmtSec(a["초"])} · 입력 ${a["입력"]} / 출력 ${a["출력"]} · ${fmtUsd(a["비용"])}</div>
-          <div>지식베이스</div><div>rebuild/kb/fraud.yaml v${esc(a["지식베이스 버전"])}</div></div>`;
+          ${a["문서"] ? `<div>자료</div><div>${esc(a["문서"]["은행"])} 공개 문서에서 찾은 ${a["문서"]["찾은 조각"]}조각만 모델에 줌</div>` : `<div>지식베이스</div><div>rebuild/kb/fraud.yaml v${esc(a["지식베이스 버전"])}</div>`}</div>`;
+    if (a["문서"]?.["막은 답"]) h += `<div class="notice bad">확인에서 걸린 문장부터 막고 상담원에게 연결했습니다. 까닭: ${esc(a["문서"]["막은 까닭"].join(", "))}. 막은 문장: ${esc(a["문서"]["막은 답"])}</div>`;
     if (a["없는 사실 id"].length) h += `<div class="notice bad">모델이 지식베이스에 없는 사실 id를 적었습니다: ${esc(a["없는 사실 id"].join(", "))}</div>`;
     if (!a["사실"].length) h += `<div class="notice">답에 쓴 사실이 없다고 모델이 답했습니다. 지식베이스에 맞는 내용이 없다는 뜻입니다.</div>`;
+    if (a["문장"]?.length) h += `<table><tr><th>문장</th><th style="width:120px">숫자 확인</th></tr>${a["문장"].map(p => `<tr><td>${esc(p["문장"])}</td><td>${p["걸린 것"].length ? "막음" : p["뜻 확인"] ? `통과 (같음 ${pct(p["뜻 확인"]["같음"])})` : "숫자 없음"}</td></tr>`).join("")}</table>`;
     h += `<div class="muted">모델이 답에 썼다고 밝힌 사실 ${a["사실"].length}개입니다. 답의 문장이 이 사실과 맞는지는 직접 확인해 주세요.</div>`;
     h += a["사실"].map(f => factCard(f) + "").join("");
     h += `<details><summary>답변 모델에 보낸 대화</summary><pre>${esc(a.request.contents)}</pre></details>`;
     h += `<details><summary>답변 모델 지시문 (사실 목록 포함)</summary><pre>${esc(a.request.system_instruction)}</pre></details>`;
   }
-  h += `<div class="muted" style="margin-top:10px">이 메시지 비용(추정): ${fmtUsd(d["비용 합"])}. Gemini 3.8 Flash 100만 토큰당 입력 $0.75·출력 $3.75(12-31까지), Decision 2 입력 $0.10으로 계산.</div>`;
-  $("#detail").innerHTML = h; $("#detail").scrollTop = 0;
+  h += `<h4>비용 계산</h4><div class="muted">이 메시지 비용(추정): ${fmtUsd(d["비용 합"])}. Gemini 3.8 Flash 100만 토큰당 입력 $0.75·출력 $3.75(12-31까지), Decision 2 입력 $0.10으로 계산.</div>`;
+  $("#detail").innerHTML = tiles + (human ? handCard(d["인계"]) : "") + `<div id="steps">${h}</div>`; foldSteps($("#steps")); $("#detail").scrollTop = 0;
+}
+// 제목(h4)마다 접었다 펼 수 있게 묶는다. 처음에는 답변만 펼치고, 사용자가 펼친 단계는 다음 말에서도 펼쳐 둔다
+const openSteps = new Set(["답변"]);
+const STEP_ICON = [["입력", "lock"], ["상위", "rule"], ["카테고리", "list"], ["본인 거래", "person"], ["전화 업무", "receipt"], ["대표 질문", "check"], ["답변", "book"]];
+function foldSteps(root) {
+  let box = null;
+  for (const n of [...root.childNodes]) {
+    if (n.nodeName === "H4") {
+      const title = n.textContent.replace(/^\d+\. /, ""), [key, icon] = STEP_ICON.find(x => title.startsWith(x[0])) ?? [title, "chat"];
+      box = document.createElement("details"); box.className = "step"; box.open = openSteps.has(key);
+      box.innerHTML = `<summary>${ic(icon)}<span>${esc(title)}</span>${ic("right", "s chev")}</summary>`;
+      const b = box; b.ontoggle = () => openSteps[b.open ? "add" : "delete"](key);
+      n.replaceWith(box);
+    } else if (box) box.appendChild(n);
+  }
 }
 
 // ---------- source modal
@@ -288,43 +531,81 @@ function quoteRegex(q) {
   const chars = [...q.replace(/\s+/g, "")].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return new RegExp(chars.join("\\s*"));
 }
-async function openSource(sid, quote) {
+async function openSource(sid, quote, page) {
   $("#modal").classList.add("on");
   $("#mHead").innerHTML = "불러오는 중…"; $("#mBody").textContent = "";
   const d = await (await fetch("/api/source?id=" + encodeURIComponent(sid))).json();
   if (d.error) { $("#mHead").textContent = d.error; return; }
   $("#mHead").innerHTML = `<b>${esc(d["기관"])} · ${esc(d["내용"])}</b><div class="muted">
     ${d["주소"] ? `<a href="${esc(d["주소"])}" target="_blank" rel="noopener">${esc(d["주소"])}</a> · 받은 날 ${esc(d["받은 날"])}` : esc(d["파일"] ?? "")}
-    ${d["파일"] && d["주소"] ? " · PDF: docs/fraud_sources/" + esc(d["파일"]) : ""}</div>`;
+    ${d["유효 끝"] ? " · 유효기간 끝 " + esc(d["유효 끝"]) : ""}
+    ${d["PDF"] ? `<br><a href="/api/original?id=${encodeURIComponent(sid)}${page ? "#page=" + page : ""}" target="_blank"><b>원본 PDF 열기${page ? ` (${page}쪽)` : ""}</b></a>` : ""}</div>`;
   let body = esc(d.text);
   if (quote) {
-    const m = d.text.match(quoteRegex(quote));
+    let m = null;   // 표가 잘린 조각은 제목 줄을 되풀이해 두었으므로, 앞줄을 하나씩 빼며 찾는다
+    for (let q = quote.split("\n"); q.length && !m; q = q.slice(1)) m = d.text.match(quoteRegex(q.join("\n")));
     if (m) body = esc(d.text.slice(0, m.index)) + `<mark id="hit">${esc(m[0])}</mark>` + esc(d.text.slice(m.index + m[0].length));
   }
   $("#mBody").innerHTML = body;
   const hit = $("#hit"); if (hit) hit.scrollIntoView({block:"center"});
 }
 $("#mClose").onclick = () => $("#modal").classList.remove("on");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.remove("on"); });
 $("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.remove("on"); };
 
+// ---------- 상담원 인계
+function handCard(h) {
+  if (!h) return "";
+  const list = (xs, f) => `<ul>${xs.map(x => `<li>${f(x)}</li>`).join("")}</ul>`, none = t => `<span class="muted">${t}</span>`;
+  return `<section class="hand"><h3>${ic("headset")}상담원에게 넘긴 내용</h3>
+    <dl><dt>연결 까닭</dt><dd><b>${h["까닭"].map(esc).join("<br>")}</b></dd>
+      <dt>남은 질문</dt><dd>${h["남은 질문"].length ? list(h["남은 질문"], q => esc(q["질문"]) + (q["일부 안내"] ? none(" (일부는 안내함)") : "")) : none("따로 남은 질문 없음. 아래 고객 말을 확인해 주세요.")}</dd>
+      <dt>본인 확인</dt><dd>${esc(h["본인 확인"])}</dd>
+      <dt>상담</dt><dd>${esc(h["은행"] ?? "은행 기록 없음")} · ${esc(h["담당"] ?? "담당 미정")} · 긴급도 ${esc(h["긴급도"])}</dd>
+      <dt>고객 말</dt><dd>${list(h["고객 말"], esc)}</dd>
+      ${h["처리한 일"].length ? `<dt>처리한 일</dt><dd>${list(h["처리한 일"], esc)}</dd>` : ""}
+      <dt>안내한 내용</dt><dd>${h["안내한 내용"].length ? h["안내한 내용"].map(x => `<details><summary>${esc(x["질문"])}</summary><div>${esc(x["안내"])}</div></details>`).join("") : none("아직 안내한 내용 없음")}</dd></dl>
+    <div class="muted">AI가 쓴 요약이 아니라 상담 기록을 그대로 옮긴 것입니다. 조회한 이름과 금액은 남기지 않습니다. 실제 상담원에게 전화를 넘기는 기능은 아직 없습니다.</div></section>`;
+}
+
 // ---------- 대화 기록
-async function renderHistory(open) {
-  const list = await fetch("/api/history").then(r => r.json());
-  $("#tab-hist").innerHTML = `<div class="grid2"><div class="card"><h2>지난 상담 ${list.length}건</h2>
-    <div class="muted">이 PC의 data/rebuild/conversations/에 저장합니다. 전화번호·카드번호 등을 가린 말만 남기며, 이름과 주소는 아직 가리지 못합니다.</div>
-    <table style="margin-top:8px"><tr><th style="width:110px">마지막 말</th><th>첫말</th><th style="width:140px">지나온 담당</th><th style="width:60px">긴급도</th><th style="width:40px">말</th></tr>
-    ${list.map(c => `<tr data-id="${esc(c.id)}" style="cursor:pointer"><td>${esc(c["마지막"].slice(5, 16).replace("T", " "))}</td><td>${esc(c["첫말"].slice(0, 60))}</td>
-      <td>${esc(c["담당"].join(" → ") || "미정")}</td><td>${esc(c["긴급도"])}</td><td>${c["말 수"]}</td></tr>`).join("")}</table></div>
-    <div class="card" id="histView"><div class="muted">왼쪽에서 상담을 고르세요.</div></div></div>`;
-  $("#tab-hist").querySelectorAll("tr[data-id]").forEach(r => r.onclick = () => openHistory(r.dataset.id, r));
-  const first = $("#tab-hist tr[data-id]"); if (first) openHistory(first.dataset.id, first);
+async function renderHistory() {
+  const list = await fetch("/api/history").then(r => r.json()), today = new Date().toLocaleDateString("sv");
+  const tile = (i, n, v, c = "") => `<div class="tile ${c}"><span>${ic(i, "s")}${n}</span><b>${esc(v)}</b></div>`;
+  const cats = ["일반", "대출", "사기", "카드"], last = c => c["담당"].at(-1)?.replace(/\(.*\)/, "") ?? null, urgent = list.filter(c => c["긴급도"] === "긴급").length;
+  const count = cats.map(k => list.filter(c => last(c) === k).length), most = Math.max(1, ...count);
+  $("#tab-hist").innerHTML = `<div id="hist"><div class="tiles">${tile("chat", "전체 상담", list.length + "건")}${tile("clock", "오늘", list.filter(c => c["마지막"].startsWith(today)).length + "건")}
+      ${tile("alert", "긴급", urgent + "건", urgent ? "now" : "")}${tile("headset", "상담원 연결", list.filter(c => c["상담원"]).length + "건")}${tile("coin", "모델 비용(추정)", "$" + list.reduce((a, c) => a + c["비용"], 0).toFixed(2))}</div>
+    <div class="cases"><div class="card"><h2>상담 목록</h2>
+      <div class="toolbar"><input id="hq" placeholder="고객 첫말 검색" aria-label="고객 첫말 검색"><select id="hc" aria-label="담당"><option value="">모든 담당</option>${cats.map(k => `<option>${k}</option>`).join("")}</select>
+        <select id="hs" aria-label="상태"><option value="">모든 상태</option><option value="u">긴급만</option><option value="h">상담원 연결만</option></select></div>
+      <div class="muted" id="hn"></div><div class="rows" id="rows"></div></div>
+    <div><div class="card" id="histView"></div>
+      <div class="card"><h2>마지막 담당별 상담</h2>${cats.map((k, i) => `<div class="bar top"><span>${k}</span><div class="track"><div class="fill" style="width:${count[i] / most * 100}%"></div></div><span class="v">${count[i]}건</span></div>`).join("")}
+        <div class="muted">개발하며 넣은 시험 상담이 섞여 있습니다. 전화번호·카드번호 등을 가린 말만 이 PC의 data/rebuild/conversations/에 저장하며, 이름과 주소는 아직 가리지 못합니다. 2026-12-23 전의 기록에는 문서 답이 상담원에게 넘긴 경우가 '상담원 연결'에 세어지지 않습니다.</div></div></div></div></div>`;
+  let size = 60;
+  const draw = first => {
+    const q = $("#hq").value.trim(), k = $("#hc").value, st = $("#hs").value;
+    const got = list.filter(c => (!q || c["첫말"].includes(q)) && (!k || c["담당"].includes(k)) && (!st || (st === "u" ? c["긴급도"] === "긴급" : c["상담원"])));
+    $("#hn").textContent = `${got.length}건, 최근 상담부터`;
+    $("#rows").innerHTML = got.slice(0, size).map(c => `<button class="rowbtn" data-id="${esc(c.id)}"><span class="dot">${ic(CAT[last(c)] ?? "chat")}</span>
+      <span style="min-width:0"><span class="t">${esc(c["첫말"])}</span><span class="muted">${esc(c["마지막"].slice(5, 16).replace("T", " "))} · ${esc(c["담당"].join(" → ") || "담당 미정")} · 고객 말 ${c["말 수"]}번</span></span>
+      <span class="side">${c["긴급도"] !== "일반" ? `<span class="tag ${c["긴급도"] === "긴급" ? "now" : "after"}">${esc(c["긴급도"])}</span>` : ""}${c["상담원"] ? '<span class="tag">상담원 연결</span>' : ""}</span></button>`).join("")
+      + (got.length > size ? `<button class="ghost" id="more" style="margin:12px auto">더 보기 (${got.length - size}건 남음)</button>` : "");
+    $("#rows").querySelectorAll("[data-id]").forEach(r => r.onclick = () => openHistory(r.dataset.id, r));
+    if ($("#more")) $("#more").onclick = () => { size += 60; draw(); };
+    if (first) { const r = $("#rows [data-id]"); if (r) openHistory(r.dataset.id, r); else $("#histView").innerHTML = `<div class="empty">${ic("list")}<span>맞는 상담이 없습니다.</span></div>`; }
+  };
+  for (const id of ["#hq", "#hc", "#hs"]) $(id).oninput = () => { size = 60; draw(true); };
+  draw(true);
 }
 async function openHistory(id, row) {
   const d = await fetch("/api/history?id=" + encodeURIComponent(id)).then(r => r.json());
-  $("#tab-hist").querySelectorAll("tr[data-id]").forEach(r => r.style.background = r === row ? "var(--accent-soft)" : "");
-  $("#histView").innerHTML = `<h2>${esc(d["말"][0]["시각"].replace("T", " "))} 상담</h2><div style="display:flex;flex-direction:column;gap:10px">` + d["말"].map(t =>
-    `<div class="msg user">${esc(t["고객"])}</div><div class="msg bot" style="cursor:default">${esc(t["상담"])}<div class="tags"><span class="tag cat">${esc(t["담당"] ?? "담당 미정")}${t["잠깐"] ? " (잠깐)" : ""}</span>
-      <span class="tag">${esc(t["이유"])}</span><span class="tag ${t["긴급도"] === "긴급" ? "now" : ""}">긴급도 ${esc(t["긴급도"])}</span>${t["쓴 사실"].length ? `<span class="tag">사실: ${esc(t["쓴 사실"].join(", "))}</span>` : ""}</div></div>`).join("") + "</div>";
+  document.querySelectorAll("#rows [data-id]").forEach(r => r.classList.toggle("on", r === row));
+  $("#histView").innerHTML = `<h2>${esc(d["말"][0]["시각"].replace("T", " "))} 상담</h2>${handCard(d["인계"])}<div class="talk">` + d["말"].map(t =>
+    `<div class="msg user">${esc(t["고객"])}</div><div class="msg bot" style="cursor:default">${esc(t["상담"])}<div class="tags">${catTag(t["담당"])}
+      <span class="tag">${esc(t["이유"])}${t["잠깐"] ? " (잠깐)" : ""}</span>${t["긴급도"] !== "일반" ? `<span class="tag ${t["긴급도"] === "긴급" ? "now" : "after"}">${ic("alert", "s")}${esc(t["긴급도"])}</span>` : ""}
+      ${t["연결 까닭"] || !("연결 까닭" in t) && (t["처리"] === "상담원" || t["상담원 연결"] === "즉시") ? `<span class="tag now">${ic("headset", "s")}상담원 연결</span>` : ""}</div>${t["쓴 사실"].length ? `<details><summary>쓴 근거 ${t["쓴 사실"].length}개</summary><div class="muted">${t["쓴 사실"].map(esc).join("<br>")}</div></details>` : ""}</div>`).join("") + "</div>";
 }
 
 // ---------- 판단 지식베이스
@@ -362,7 +643,7 @@ function renderFraud(d) {
   <div class="card"><h2>담당별 지식베이스</h2>
     <div class="muted">담당마다 파일을 따로 두고 자기 사실로만 답합니다. 겹치는 내용은 한 곳에만 두고 다른 담당이 가져다 씁니다. 자기 항목이 없는 담당은 상담원 연결만 안내합니다.</div>
     <table style="margin-top:8px"><tr><th style="width:60px">담당</th><th>파일</th><th style="width:120px">자기 항목·사실</th><th>다른 담당에서 가져다 쓰는 항목</th><th style="width:130px">상태</th></tr>
-    ${d.agents.map(a => `<tr><td><b>${esc(a["담당"])}</b></td><td>${esc(a["파일"])}</td><td>${a["항목"]}개 · ${a["사실"]}개</td>
+    ${d.agents.map(a => `<tr><td><b>${esc(a["담당"])}</b></td><td>${esc(a["파일"])}</td><td>${a["문서"] ? `은행 문서 ${a["문서"]}건에서 검색` : `${a["항목"]}개 · ${a["사실"]}개`}</td>
       <td>${a["가져다 씀"].map(u => `${esc(u.title)} <span class="muted">(${esc(u.from)})</span>`).join("<br>") || "–"}</td><td>${a["준비됨"] ? "답변함" : "준비 중, 연결만"}</td></tr>`).join("")}</table>
     ${d.agents_check.length ? `<div class="notice bad">${d.agents_check.map(esc).join("<br>")}</div>` : ""}</div>
   <div class="card"><h2>사기 지식베이스 · ${esc(d.file)} (version ${kb.version}, 확인한 날 ${esc(kb.checked)})</h2>
@@ -410,10 +691,10 @@ function renderSources(d) {
   const used = {}; d.kb.entries.forEach(e => e.facts.forEach(f => (used[f.source] = (used[f.source] || 0) + 1)));
   const laws = Object.keys(used).filter(s => s.startsWith("law:")).sort();
   const rows = Object.values(d.sources);
-  $("#tab-src").innerHTML = `
+  $("#tab-src").innerHTML = `<div class="card" id="loanSrc">대출 자료를 불러오는 중…</div>
   <div class="card"><h2>공식 자료 ${rows.length}개 · docs/fraud_sources/</h2>
     <div class="muted">기관 페이지 본문과 PDF에서 뽑은 글입니다. 받은 날의 내용이라, 기관이 페이지를 고치면 달라질 수 있습니다. 다시 받기: docs/fraud_sources/fetch.py</div>
-    <table style="margin-top:8px"><tr><th>기관</th><th>내용</th><th style="width:90px">받은 날</th><th style="width:70px">사실 수</th><th style="width:200px"></th></tr>
+    <table style="margin-top:8px"><tr><th>기관</th><th>내용</th><th style="width:112px">받은 날</th><th style="width:70px">사실 수</th><th style="width:200px"></th></tr>
     ${rows.map(s => `<tr><td>${esc(s["기관"])}</td><td>${esc(s["내용"])}<div class="muted">${esc(s.id)}</div></td><td>${esc(s["받은 날"])}</td>
       <td>${used[s.id] || 0}</td><td><button class="link" onclick='openSource(${JSON.stringify(s.id)})'>저장한 글 보기</button> ·
       <a class="link" href="${esc(s["주소"])}" target="_blank" rel="noopener">기관 페이지</a></td></tr>`).join("")}</table></div>
@@ -421,6 +702,38 @@ function renderSources(d) {
     <div class="muted">국가법령정보센터에서 받은 PDF(docs/laws/)의 글입니다. 통신사기피해환급법은 2026-10-02 시행본입니다.</div>
     <table style="margin-top:8px"><tr><th>조문</th><th style="width:70px">사실 수</th><th style="width:120px"></th></tr>
     ${laws.map(l => `<tr><td>${esc(l.slice(4))}</td><td>${used[l]}</td><td><button class="link" onclick='openSource(${JSON.stringify(l)})'>조문 보기</button></td></tr>`).join("")}</table></div>`;
+}
+
+async function renderLoanSources() {
+  const rows = await fetch("/api/loan-sources").then(r => r.json()), names = [...new Set(rows.map(r => r["은행"]))];
+  const draw = name => {
+    const list = rows.filter(r => !name || r["은행"] === name);
+    $("#loanSrc").innerHTML = `<h2>대출 답변에 쓰는 문서 ${rows.length}개 · docs/loan_sources/</h2>
+      <div class="muted">은행과 카드사, 공공기관이 공개한 상품설명서·안내입니다. 고른 은행의 문서와 공공기관 문서에서만 찾고, 유효기간이 지난 문서는 쓰지 않습니다.</div>
+      <div class="filters" style="margin-top:8px"><button class="ghost" data-n="">전체 ${rows.length}</button>${names.map(n => `<button class="ghost" data-n="${esc(n)}" ${n === name ? 'style="font-weight:700"' : ""}>${esc(n)} ${rows.filter(r => r["은행"] === n).length}</button>`).join("")}</div>
+      <table><tr><th style="width:90px">은행</th><th>문서</th><th style="width:112px">받은 날</th><th style="width:124px">유효기간 끝</th><th style="width:60px">조각</th><th style="width:230px"></th></tr>
+      ${list.map(r => `<tr><td>${esc(r["은행"])}</td><td>${esc(r["제목"])}</td><td>${esc(r["받은 날"])}</td><td>${r["유효 끝"] ? esc(r["유효 끝"]) + (r["지남"] ? ' <span class="tag now">지남</span>' : "") : "적혀 있지 않음"}</td><td>${r["조각"]}</td>
+        <td><button class="link" onclick="openSource(${esc(JSON.stringify(r.id))})">저장한 글</button> · ${r["PDF"] ? `<a class="link" href="/api/original?id=${encodeURIComponent(r.id)}" target="_blank">원본 PDF</a> · ` : ""}<a class="link" href="${esc(r["주소"])}" target="_blank" rel="noopener">공식 페이지</a></td></tr>`).join("")}</table>`;
+    $("#loanSrc").querySelectorAll("[data-n]").forEach(b => b.onclick = () => draw(b.dataset.n));
+  };
+  draw("");
+}
+async function renderCases() {
+  const fx = await fetch("/api/loan-fixed").then(r => r.json()), names = [...new Set(fx["답"].map(r => r["질문"]))];
+  const rows = await fetch("/api/loan-cases").then(r => r.json()), done = rows.filter(r => r["맞음"] !== null), q = rows.filter(r => r["근거"].length);
+  $("#tab-cases").innerHTML = `<div class="card"><h2>대표 질문의 고정 답 ${fx["답"].filter(r => r["사용"]).length}개</h2>
+    <div class="notice">답 문장은 Claude가 은행 문서에서 옮겼고 사용자 확인 전입니다. 질문을 누르면 은행별 답과 근거가 열립니다. 근거 문서의 유효기간이 지나면 자동으로 문서 검색으로 돌아갑니다.</div>
+    ${fx["검사"].length ? `<div class="notice bad">${fx["검사"].map(esc).join("<br>")}</div>` : ""}
+    ${names.map(n => `<details><summary><b>${esc(n)}</b> <span class="muted">${fx["답"].filter(r => r["질문"] === n && r["사용"]).length}곳</span></summary><table><tr><th style="width:90px">은행</th><th>답</th><th style="width:90px">유효 끝</th></tr>
+      ${fx["답"].filter(r => r["질문"] === n).map(r => `<tr><td>${esc(r["은행"])}</td><td>${r["사용"] ? r["문장"].map(esc).join("<br>") + refs(r["근거"]) : `<span class="muted">${r["문장"].length ? "근거를 지금 쓸 수 없어 문서 검색으로 답함" : "은행 전체에 해당하는 안내를 찾지 못해 문서 검색으로 답함"}</span>`}</td><td>${esc(r["유효 끝"] ?? "없음")}</td></tr>`).join("")}</table></details>`).join("")}</div>
+  <div class="card"><h2>대출 시험 ${rows.length}문장의 정답</h2>
+    <div class="notice">은행, 정답 근거, '꼭 들어갈 말'은 Claude가 정했습니다. 틀린 곳이 보이면 번호로 알려 주세요. 질문은 AI Hub 문장이라 이 PC에서만 보이고 GitHub에는 올리지 않습니다.</div>
+    <div class="muted">답이 있는 질문 ${q.length}개, 답하지 않고 상담원에게 넘겨야 하는 질문 ${rows.length - q.length}개. 마지막 시험: ${done.length ? `${done.filter(r => r["맞음"]).length}/${done.length} 맞음` : "아직 없음"}. '맞음'은 꼭 들어갈 말이 답에 있는지만 봅니다.</div>
+    <table style="margin-top:8px"><tr><th style="width:36px">번호</th><th style="width:27%">질문</th><th style="width:80px">은행</th><th style="width:27%">정답</th><th>마지막 시험의 답</th><th style="width:56px">결과</th></tr>
+    ${rows.map(r => `<tr><td>${r.n}</td><td>${esc(r["질문"])}</td><td>${esc(r["은행"])}</td>
+      <td>${r["근거"].length ? r["근거"].map(g => `“${esc(g)}”`).join("<br>") + `<div class="muted" style="margin-top:4px">꼭 들어갈 말: ${esc(r["꼭"].join(" 그리고 ").replaceAll("|", " 또는 ").replaceAll("\\s?", ""))}</div><div style="font-size:12px;margin-top:4px">${r["정답 자료"].map(refLink).join("<br>")}</div>` : "상담원에게 넘기기"}</td>
+      <td>${r["답"] === null ? "–" : r["찾음"] ? esc(r["답"]) + refs(r["쓴 자료"]) : "상담원에게 넘김"}</td>
+      <td>${r["맞음"] === null ? "–" : r["맞음"] ? '<span class="tag cat">맞음</span>' : '<span class="tag now">틀림</span>'}</td></tr>`).join("")}</table></div>`;
 }
 
 // ---------- Google Cloud 로그인(ADC)
@@ -473,9 +786,9 @@ $("#authCheck").onclick = () => checkAuth(true);
 (async () => {
   try {
     const [t, f] = await Promise.all([fetch("/api/kb/top4").then(r => r.json()), fetch("/api/kb/fraud").then(r => r.json())]);
-    top4 = t; renderTop4(t); renderFraud(f); renderSources(f);
+    top4 = t; renderTop4(t); renderFraud(f); renderSources(f); renderLoanSources();
     const c = await fetch("/api/config").then(r => r.json());
-    $("#gapi").textContent = c.gemini_api === "dev" ? "(API 키로 호출)" : "(Vertex 로그인으로 호출)";
+    $("#gapi").textContent = c.gemini_api === "dev" ? "API 키로 호출" : "Vertex 로그인으로 호출";
     if (c.gemini_api === "vertex") { $("#authCheck").style.display = ""; checkAuth(false); }
   } catch (e) { $("#tab-top4").innerHTML = `<div class="card warn">지식베이스를 불러오지 못했습니다: ${esc(e)}</div>`; }
 })();

@@ -1,0 +1,45 @@
+# 전화상담 업무 목록. rebuild/core/task.py가 읽는다. 은행별로 전화로 되는지는 banks.yaml에 있다.
+# 담당이 일반·카드·대출로 정해지면 그 담당의 업무만 선택지로 넣어 Decision으로 한 번 더 묻는다. (질문 문장과 기준값은 2026-12-22 Claude 제안)
+version: 4
+question: "은행 고객의 지금 말은 어떤 업무를 처리해 달라는 요청인가?"
+options:
+  deposit_sender: "입금자 확인. 본인 계좌에 들어온 돈을 누가 보냈는지, 또는 어떤 입금이 들어왔는지 확인해 달라고 한다."
+  balance: "잔액 조회. 본인 계좌에 돈이 얼마 있는지 알려 달라고 한다."
+  history: "거래내역 조회. 본인 계좌의 최근 거래나 빠져나간 돈을 확인해 달라고 한다. 누가 입금했는지 묻는 것은 입금자 확인이다."
+  limit_check: "이체 한도 확인. 본인 계좌의 지금 이체 한도가 얼마인지 알려 달라고 한다."
+  limit_lower: "이체 한도 낮추기. 본인 계좌의 이체 한도를 줄이거나 낮춰 달라고 한다. 올릴지 낮출지 말하지 않고 한도를 바꿔 달라고 한 경우도 포함한다."
+  limit_raise: "이체 한도 올리기. 본인 계좌의 이체 한도를 올리거나, 한도 제한을 풀거나, 한도제한계좌를 해제·해지하려고 한다. 앱에서 해 봤는데 안 됐다고 하는 말도 포함한다."
+  transfer: "이체. 다른 계좌로 돈을 보내 달라고 한다."
+  auto_transfer: "자동이체 신청·해지. 자동이체를 새로 걸거나, 바꾸거나, 없애 달라고 한다."
+  deposit_account: "예금·적금 가입과 해지. 예금이나 적금을 새로 들거나 해지하려고 한다."
+  lost_report: "분실신고. 통장, 도장, 보안카드, OTP를 잃어버렸다고 한다."
+  info_change: "고객정보 변경. 은행에 등록된 주소나 전화번호를 바꾸려고 한다."
+  password_reset: "비밀번호 오류 해제. 비밀번호를 여러 번 틀려 막혔거나 잊어버려서 다시 쓰게 해 달라고 한다."
+  card_lost: "카드 분실신고. 신용카드, 체크카드, 현금카드를 잃어버렸거나 도난당했다고 한다."
+  card_limit: "카드 이용한도 확인. 본인 카드로 얼마까지 쓸 수 있는지 알려 달라고 한다."
+  card_bill: "카드 결제금액 확인. 이번 달 결제금액이나 사용 내역을 알려 달라고 한다."
+  loan_check: "대출 조회. 본인 대출의 남은 금액, 다음 이자, 만기일, 거래내역을 알려 달라고 한다."
+  loan_pay: "대출이자 납부나 상환. 대출이자를 내거나 대출금을 갚으려고 한다."
+  loan_extend: "대출 만기 연장. 대출 기간을 늘리려고 한다."
+  none: "해당 없음. 금리·수수료·상품 내용을 묻는 질문, 잘못 보낸 돈, 용건을 알 수 없는 말, 그 밖의 말."
+cancel: "그만둠. 진행하던 확인이나 조회를 하지 않겠다고 한다."   # 업무를 진행하는 중에만 선택지에 넣는다
+threshold: 0.5
+tasks:   # ready: 프로그램이 직접 처리한다. 나머지는 은행 규칙에 따라 상담원 연결이나 이용 방법 안내. cat이 없으면 일반
+  deposit_sender: {name: 입금자 확인, kind: 조회, ready: true, ask: "입금 내역을 확인"}
+  balance: {name: 잔액 조회, kind: 조회, ready: true, ask: "잔액을 확인"}
+  history: {name: 거래내역 조회, kind: 조회, ready: true, ask: "거래내역을 확인"}
+  limit_check: {name: 이체 한도 확인, kind: 조회, ready: true, ask: "이체 한도를 확인"}
+  limit_lower: {name: 이체 한도 낮추기, kind: 변경, ready: true, ask: "이체 한도를 변경"}
+  limit_raise: {name: 이체 한도 올리기, kind: 변경}
+  transfer: {name: 이체, kind: 변경}
+  auto_transfer: {name: 자동이체 신청·해지, kind: 변경}
+  deposit_account: {name: 예금·적금 가입과 해지, kind: 변경}
+  lost_report: {name: 분실신고, kind: 신고}
+  info_change: {name: 고객정보 변경, kind: 변경}
+  password_reset: {name: 비밀번호 오류 해제, kind: 변경}
+  card_lost: {name: 카드 분실신고, kind: 신고, cat: 카드}
+  card_limit: {name: 카드 이용한도 확인, kind: 조회, cat: 카드}
+  card_bill: {name: 카드 결제금액 확인, kind: 조회, cat: 카드}
+  loan_check: {name: 대출 조회, kind: 조회, cat: 대출, ready: true, ask: "대출 내용을 확인"}
+  loan_pay: {name: 대출이자 납부와 상환, kind: 변경, cat: 대출}
+  loan_extend: {name: 대출 만기 연장, kind: 변경, cat: 대출}

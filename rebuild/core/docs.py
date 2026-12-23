@@ -1,0 +1,216 @@
+"""은행별 긴 문서(상품설명서·상품 안내)에서 질문에 맞는 조각을 찾는다.
+
+1. 문서를 약 500자 조각으로 나눈다(은행 보관용·고객용으로 두 번 실린 본문은 한 번만). PDF 조각에는 쪽 번호를 붙인다.
+2. 고른 은행과 공통 자료의 조각만 남긴다. 다른 은행 조각과 유효기간이 지난 문서는 검색에 들어가지 않는다.
+3. 뜻 검색(이 PC에서 도는 임베딩)과 단어 검색(BM25, 두 글자씩)을 순위로 합친다.
+
+    .venv/Scripts/python.exe rebuild/core/docs.py hana "중도상환수수료가 있나요?"
+"""
+import hashlib
+import json
+import math
+import re
+import sys
+import threading
+from collections import Counter
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = {"대출": ROOT / "docs" / "loan_sources"}
+CACHE = ROOT / "data" / "rebuild" / "index"
+MODEL = "intfloat/multilingual-e5-small"
+SIZE, OVERLAP, COMMON = 500, 100, "공통"
+_lock = threading.Lock()
+
+
+def flat(s: str) -> str:
+    return re.sub(r"\s+", "", s)
+
+
+def once(lines: list[str]) -> list[str]:
+    """뒤쪽이 앞의 되풀이면(은행 보관용 뒤의 고객용) 거기서 자른다."""
+    seen, dup = set(), []
+    for x in lines:
+        dup.append(flat(x) in seen if len(x) >= 25 else None)
+        seen.add(flat(x))
+    for i in range(len(lines) * 2 // 5, len(lines) * 7 // 10):
+        tail = [d for d in dup[i:] if d is not None]
+        if dup[i] and len(tail) >= 40 and sum(tail) / len(tail) > .85:
+            return lines[:i]
+    return lines
+
+
+def pieces(text: str) -> list[tuple[int, str]]:
+    """(첫 줄이 있는 쪽, 글). 본문의 \\f는 PDF의 새 쪽 표시다. 표가 조각 사이에서 잘리면 뒤 조각에도 표의 제목 줄을 되풀이한다."""
+    out, cur, page, head, prev = [], [], 1, [], []
+    for line in once(text.split("\n")):
+        page += line.startswith("\f")
+        line = line.lstrip("\f")
+        if " | " not in line:
+            head, prev = [], [*prev, line][-2:]
+        elif not head:
+            head = [x for x in prev if len(x) <= 60] + [line]
+        elif len(head) < 5 and not re.search(r"\d", line) and line.count(" | ") == head[-1].count(" | "):
+            head.append(line)
+        for x in (line[i:i + SIZE] for i in range(0, len(line), SIZE)):
+            if cur and sum(len(t) for _, t in cur) + len(x) > SIZE:
+                out.append(cur)
+                keep = []
+                for c in reversed(cur):   # 앞 조각의 끝 100자는 뒤 조각에도 둔다
+                    if sum(len(t) for _, t in keep) + len(c[1]) > OVERLAP:
+                        break
+                    keep.insert(0, c)
+                if head and x == line and line not in head:
+                    keep = [(page, h) for h in head] + [c for c in keep if c[1] not in head]
+                else:   # 제목 없이 숫자만 남은 표 줄은 겹쳐 두지 않는다
+                    while keep and " | " in keep[0][1]:
+                        keep.pop(0)
+                cur = keep
+            cur.append((page, x))
+    if cur:
+        out.append(cur)
+    return [(c[0][0], "\n".join(t for _, t in c)) for c in out]
+
+
+def split(text: str) -> list[str]:
+    return [t for _, t in pieces(text)]
+
+
+@lru_cache(maxsize=None)
+def chunks(agent: str) -> tuple[dict, ...]:
+    out = []
+    index = SRC[agent] / "index.json"
+    for r in json.loads(index.read_text(encoding="utf-8")) if index.exists() else []:
+        f = SRC[agent] / "text" / f"{r['id']}.txt"
+        if f.exists():
+            out += [{"id": f"{r['id']}.{i}", "bank": r["bank"], "title": r["title"], "url": r["url"], "until": r.get("유효 끝"), "text": t,
+                     **({"page": n} if ".pdf" in r["url"].lower() else {})}
+                    for i, (n, t) in enumerate(pieces(f.read_text(encoding="utf-8")), 1)]
+    return tuple(out)
+
+
+@lru_cache(maxsize=1)
+def _encoder():
+    from sentence_transformers import SentenceTransformer
+    try:   # 한 번 받은 뒤에는 인터넷에 묻지 않는다
+        return SentenceTransformer(MODEL, device="cpu", local_files_only=True)
+    except OSError:
+        return SentenceTransformer(MODEL, device="cpu")
+
+
+def embed(texts: list[str], kind: str) -> np.ndarray:
+    with _lock:
+        return _encoder().encode([f"{kind}: {t}" for t in texts], normalize_embeddings=True, batch_size=32)
+
+
+@lru_cache(maxsize=None)
+def vectors(agent: str) -> np.ndarray:
+    """조각 임베딩. 조각마다 저장해 두고(data/) 새로 생기거나 바뀐 조각만 계산한다."""
+    texts = [f"{c['title']}\n{c['text']}" for c in chunks(agent)]
+    keys = [hashlib.sha256(f"{MODEL}\0{t}".encode()).hexdigest() for t in texts]
+    f = CACHE / f"{agent}.npz"
+    have = {}
+    if f.exists():
+        with np.load(f) as z:
+            have = dict(zip(z["keys"].tolist(), z["vectors"]))
+    todo = {k: t for k, t in zip(keys, texts) if k not in have}
+    if todo:
+        have.update(zip(todo, embed(list(todo.values()), "passage")))
+        CACHE.mkdir(parents=True, exist_ok=True)
+        np.savez(f, keys=np.array(keys), vectors=np.array([have[k] for k in keys]))
+    return np.array([have[k] for k in keys])
+
+
+def grams(s: str) -> list[str]:
+    return [w[i:i + 2] for w in re.findall(r"[가-힣]+|[a-z]+|\d+(?:\.\d+)?", s.lower()) for i in range(max(1, len(w) - 1))]
+
+
+@lru_cache(maxsize=None)
+def _terms(agent: str) -> tuple[Counter, ...]:
+    return tuple(Counter(grams(f"{c['title']} {c['text']}")) for c in chunks(agent))
+
+
+def bm25(query: str, docs: list[Counter], k1: float = 1.2, b: float = .75) -> np.ndarray:
+    n = np.array([sum(d.values()) for d in docs])
+    score = np.zeros(len(docs))
+    for w in set(grams(query)):
+        tf = np.array([d[w] for d in docs])
+        df = (tf > 0).sum()
+        if df:
+            score += math.log(1 + (len(docs) - df + .5) / (df + .5)) * tf * (k1 + 1) / (tf + k1 * (1 - b + b * n / n.mean()))
+    return score
+
+
+def scope(agent: str, bank: str | None) -> list[int]:
+    """고른 은행과 공통 자료만. 은행이 적어 둔 유효기간이 지난 문서는 쓰지 않는다."""
+    today = str(date.today())
+    return [i for i, c in enumerate(chunks(agent)) if (bank is None or c["bank"] in (bank, COMMON)) and (c["until"] or today) >= today]
+
+
+def count(agent: str) -> int:
+    """담당이 찾아볼 수 있는 문서 수(목록 기준)."""
+    return len(json.loads((SRC[agent] / "index.json").read_text(encoding="utf-8"))) if agent in SRC else 0
+
+
+def source(doc_id: str) -> dict:
+    """문서 한 건의 정보와 저장한 본문."""
+    for d in SRC.values():
+        for r in json.loads((d / "index.json").read_text(encoding="utf-8")):
+            if r["id"] == doc_id:
+                return {**r, "text": (d / "text" / f"{doc_id}.txt").read_text(encoding="utf-8")}
+    raise KeyError(doc_id)
+
+
+def search(agent: str, bank: str | None, query: str, k: int = 8, how: str = "합침") -> list[dict]:
+    """how: 뜻 | 단어 | 합침. bank가 None이면 거르지 않는다(비교 시험용)."""
+    idx = scope(agent, bank)
+    if not idx:
+        return []
+    ranks = []
+    if how != "단어":
+        ranks.append(np.argsort(-(vectors(agent)[idx] @ embed([query], "query")[0]), kind="stable"))
+    if how != "뜻":
+        ranks.append(np.argsort(-bm25(query, [_terms(agent)[i] for i in idx]), kind="stable"))
+    score = np.zeros(len(idx))
+    for r in ranks:
+        score[r] += 1 / (60 + np.arange(len(idx)))
+    return distinct(agent, [idx[i] for i in np.argsort(-score, kind="stable")], k)
+
+
+COMMON_MAX = 2   # 공공기관 문서가 고른 은행의 문서를 밀어내지 않게 한다
+NEAR = 12        # 이 순위 안의 조각은 바로 뒤에 이어지는 표(요율표 등)도 함께 준다
+
+
+def distinct(agent: str, order: list[int], k: int) -> list[dict]:
+    """순위대로 k개. 다른 문서의 거의 같은 글(글자 80% 이상 겹침)은 앞의 것만 남긴다."""
+    all_, out = chunks(agent), []
+
+    def add(i: int) -> None:
+        c, s = all_[i], _set(agent, i)
+        if len(out) < k and (c["bank"] != COMMON or sum(all_[o]["bank"] == COMMON for o in out) < COMMON_MAX) \
+                and all(all_[o]["id"].rsplit(".", 1)[0] == c["id"].rsplit(".", 1)[0] or len(s & _set(agent, o)) < .8 * min(len(s), len(_set(agent, o))) for o in out):
+            out.append(i)
+    for rank, i in enumerate(order):
+        add(i)
+        for j in (i + 1, i + 2) if rank < NEAR else ():
+            if j >= len(all_) or all_[j]["id"].rsplit(".", 1)[0] != all_[i]["id"].rsplit(".", 1)[0] or " | " not in all_[j]["text"]:
+                break
+            add(j)
+        if len(out) == k:
+            break
+    return [all_[i] for i in out]
+
+
+@lru_cache(maxsize=None)
+def _set(agent: str, i: int) -> frozenset[str]:
+    t = flat(chunks(agent)[i]["text"])
+    return frozenset(t[j:j + 4] for j in range(max(1, len(t) - 3)))
+
+
+if __name__ == "__main__":
+    for c in search("대출", sys.argv[1], " ".join(sys.argv[2:])):
+        print(f"\n[{c['id']}] {c['title']}\n{c['text'][:300]}")

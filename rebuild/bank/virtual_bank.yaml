@@ -1,0 +1,92 @@
+# 가상 은행 자료. 이름·번호·거래는 모두 만들어 낸 값이다(실제 사람·계좌·AI Hub 자료와 관계없음).
+# pin은 시험용 가상 비밀번호다. 실제 은행은 비밀번호를 이렇게 읽을 수 있게 두면 안 된다.
+# days_ago: 오늘부터 며칠 전인지. 언제 시험해도 '어제 들어온 돈'이 있게 하려고 날짜 대신 쓴다.
+# loans: 대출도 모두 만들어 낸 값이다. 대출이 1건·여러 건·없음·5건 초과인 고객이 하나씩 있다(하나은행 ARS가 이 네 경우를 다르게 다룬다).
+# due_in·days_ago: 오늘부터 며칠 뒤·전. next는 다음에 낼 금액(이자, 원금).
+customers:
+  - id: c1
+    name: 김가상
+    birth: "900101"
+    note: 어제 50만 원 입금, 한도 500만 원, 대출 1건
+    loans:
+      - {product: 가상 직장인신용대출, opened: "2025-03-14", amount: 30000000, balance: 30000000, rate: 4.8, maturity: "2027-03-14", next: {due_in: 9, interest: 120000, principal: 0},
+         transactions: [{days_ago: 21, type: 이자 납입, amount: 120000}, {days_ago: 52, type: 이자 납입, amount: 120000}]}
+    accounts:
+      - number: "000-0000-0001-11"
+        pin: "1357"
+        balance: 3284500
+        nickname: 입출금통장
+        daily_limit: 5000000
+        limited: false
+        transactions:
+          - {days_ago: 0, time: "09:12", type: 입금, amount: 30000, name: 이보기}
+          - {days_ago: 1, time: "14:05", type: 입금, amount: 500000, name: 박예시}
+          - {days_ago: 1, time: "18:40", type: 출금, amount: 42000, name: 가상마트}
+          - {days_ago: 1, time: "20:31", type: 입금, amount: 120000, name: 최견본}
+          - {days_ago: 6, time: "10:00", type: 입금, amount: 2300000, name: 가상상사급여}
+  - id: c2
+    name: 이시험
+    birth: "851231"
+    note: 계좌 2개(하나는 한도제한계좌), 대출 2건
+    loans:
+      - {product: 가상 전세자금대출, opened: "2024-08-20", amount: 80000000, balance: 80000000, rate: 3.6, maturity: "2028-08-20", next: {due_in: 5, interest: 240000, principal: 0},
+         transactions: [{days_ago: 25, type: 이자 납입, amount: 240000}, {days_ago: 56, type: 이자 납입, amount: 240000}]}
+      - {product: 가상 비상금대출, opened: "2025-11-03", amount: 3000000, balance: 1850000, rate: 6.2, maturity: "2027-11-03", next: {due_in: 12, interest: 9560, principal: 0},
+         transactions: [{days_ago: 4, type: 원금 상환, amount: 150000}, {days_ago: 18, type: 이자 납입, amount: 10330}]}
+    accounts:
+      - number: "000-0000-0002-22"
+        pin: "2468"
+        balance: 412300
+        nickname: 생활비통장
+        daily_limit: 1000000
+        limited: true
+        transactions:
+          - {days_ago: 2, time: "11:20", type: 입금, amount: 100000, name: 정모형}
+          - {days_ago: 3, time: "16:45", type: 입금, amount: 100000, name: 한표본}
+      - number: "000-0000-0002-33"
+        pin: "2580"
+        balance: 95000
+        nickname: 모임통장
+        daily_limit: 3000000
+        limited: false
+        transactions:
+          - {days_ago: 5, time: "08:30", type: 입금, amount: 35000, name: 오샘플}
+  - id: c3
+    name: 박연습
+    birth: "000229"
+    note: 최근 입금 없음, 한도 500만 원, 대출 없음
+    loans: []
+    accounts:
+      - number: "000-0000-0003-44"
+        pin: "3690"
+        balance: 1720000
+        nickname: 입출금통장
+        daily_limit: 5000000
+        limited: false
+        transactions:
+          - {days_ago: 1, time: "12:10", type: 출금, amount: 15000, name: 가상식당}
+  - id: c4
+    name: 최다건
+    birth: "780707"
+    note: 대출 6건
+    loans:
+      - {product: 가상 대출 1, opened: "2025-01-10", amount: 1000000, balance: 1000000, rate: 5.0, maturity: "2027-01-10", next: {due_in: 10, interest: 4170, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 4170}]}
+      - {product: 가상 대출 2, opened: "2025-02-10", amount: 2000000, balance: 2000000, rate: 5.0, maturity: "2027-02-10", next: {due_in: 10, interest: 8340, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 8340}]}
+      - {product: 가상 대출 3, opened: "2025-03-10", amount: 3000000, balance: 3000000, rate: 5.0, maturity: "2027-03-10", next: {due_in: 10, interest: 12510, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 12510}]}
+      - {product: 가상 대출 4, opened: "2025-04-10", amount: 4000000, balance: 4000000, rate: 5.0, maturity: "2027-04-10", next: {due_in: 10, interest: 16680, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 16680}]}
+      - {product: 가상 대출 5, opened: "2025-05-10", amount: 5000000, balance: 5000000, rate: 5.0, maturity: "2027-05-10", next: {due_in: 10, interest: 20850, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 20850}]}
+      - {product: 가상 대출 6, opened: "2025-06-10", amount: 6000000, balance: 6000000, rate: 5.0, maturity: "2027-06-10", next: {due_in: 10, interest: 25020, principal: 0},
+         transactions: [{days_ago: 20, type: 이자 납입, amount: 25020}]}
+    accounts:
+      - number: "000-0000-0004-55"
+        pin: "4812"
+        balance: 640000
+        nickname: 입출금통장
+        daily_limit: 5000000
+        limited: false
+        transactions: []

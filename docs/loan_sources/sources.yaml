@@ -1,0 +1,96 @@
+- {id: fsc_prepay, bank: 공통, title: 중도상환수수료 개편, url: "https://www.korea.kr/news/policyNewsView.do?newsId=148938509"}
+- {id: hana_bogeumjari, bank: hana, title: 보금자리론 설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000516010621_20261019_m.pdf"}
+- {id: hana_credit_desc, bank: hana, title: 가계대출 상품설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000005060618_20250113_m.pdf"}
+- {id: hana_didimdol, bank: hana, title: 내집마련 디딤돌 대출 상품설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000005160140_20260101_m.pdf"}
+- {id: hana_faq_loan, bank: hana, title: 자주 묻는 질문 대출, url: "https://www.kebhana.com/cont/customer/customer01/customer0102/customer010203/index,1,list,5.jsp"}
+- {id: hana_fund, bank: hana, title: 주택도시기금대출 상품설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000005160169_20260101_m.pdf"}
+- {id: hana_jeonse_desc, bank: hana, title: 전세자금대출 상품설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000005060900_20250113_m.pdf"}
+- {id: hana_mortgage_desc, bank: hana, title: 주택담보대출 상품설명서, url: "https://image.kebhana.com/cont/download/documents/manual/0000005060901_20261014_m.pdf"}
+- {id: hana_p1420243, bank: hana, title: "CSS대출", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420243_115200.jsp"}
+- {id: hana_p1420244, bank: hana, title: "닥터클럽대출 - 골드", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420244_115200.jsp"}
+- {id: hana_p1420271, bank: hana, title: "프리미엄 직장인론", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1420271_115200.jsp"}
+- {id: hana_p1420297, bank: hana, title: "원클릭모기지", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080202/1420297_115196.jsp"}
+- {id: hana_p1431602, bank: hana, title: "BEST 신용대출", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1431602_115200.jsp"}
+- {id: hana_p1462446, bank: hana, title: "하나원큐신용대출", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1462446_115200.jsp"}
+- {id: hana_p1473277, bank: hana, title: "하나원큐 아파트론(2025.08.19 신규대출중단)", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080202/1473277_115196.jsp"}
+- {id: hana_p1522814, bank: hana, title: "하나원큐 전문직대출", url: "https://www.kebhana.com/cont/mall/mall08/mall0802/mall080204/1522814_115200.jsp"}
+- {id: im_desc, bank: im, title: 가계대출 상품설명서, url: "https://www.imbank.co.kr/upload/newbbs/FNM001/202603111540088535253011.pdf"}
+- {id: im_desc2601, bank: im, title: 내집마련 디딤돌 대출 상품설명서, url: "https://www.imbank.co.kr/upload/newbbs/FNM001/202601020908412575150622.pdf"}
+- {id: kb_extend, bank: kookmin, title: 신용대출 만기연장 안내, url: "https://kbthink.com/loan-guide/loan-extension-guide.html"}
+- {id: kb_fee2026, bank: kookmin, title: 2026년 가계 중도상환수수료율 안내, url: "https://obank.kbstar.com/quics?articleClass=1&articleId=142566&bbsMode=view&boardId=669&compId=b058334&page=C020721&viewPage=1"}
+- {id: kb_ln1120, bank: kookmin, title: "KB WELCOME PLUS 전세자금대출", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&page=C103429&prcode=LN20001120"}
+- {id: kb_ln1283, bank: kookmin, title: "KB 부분분할 전세자금대출", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103557&prcode=LN20001283"}
+- {id: kb_ln1319, bank: kookmin, title: KB 비상금대출, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001319"}
+- {id: kb_ln1391, bank: kookmin, title: KB 신용대출, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001391"}
+- {id: kb_ln1397, bank: kookmin, title: KB스타 신용대출Ⅱ, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001397"}
+- {id: kb_ln1400, bank: kookmin, title: KB 우수거래 신용대출, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20001400"}
+- {id: kb_ln166, bank: kookmin, title: "KB 신혼부부 전세자금대출", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000166"}
+- {id: kb_ln21, bank: kookmin, title: KB 공무원우대대출, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20000021"}
+- {id: kb_ln26, bank: kookmin, title: "KB 주택전세자금대출(은행재원 협약보증)", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000026"}
+- {id: kb_ln29, bank: kookmin, title: KB 새희망홀씨Ⅱ, url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103429&prcode=LN20000029"}
+- {id: kb_ln42, bank: kookmin, title: "징검다리전세자금보증 주택전세자금대출", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&page=C103429&prcode=LN20000042"}
+- {id: kb_ln64, bank: kookmin, title: "KB전세금안심대출", url: "https://obank.kbstar.com/quics?QSL=F&cc=b104363%3Ab104516&isNew=N&page=C103507&prcode=LN20000064"}
+- {id: kb_prepay, bank: kookmin, title: 중도상환수수료 안내, url: "https://kbthink.com/main/asset-management/wealth-manage-tip/kbthink-original/202501/early-repayment-fee-reduction.html"}
+- {id: nh_desc, bank: nonghyup, title: 주택담보대출 상품설명서, url: "https://img.nonghyup.com/file/ebank/product/guide/co_pi_4000.pdf"}
+- {id: shinhan_credit_desc, bank: shinhan, title: 가계대출 상품설명서, url: "https://img.shinhan.com/sbank2016/form/20060329620100010072WF00001000000001.PDF"}
+- {id: shinhan_jeonse_desc, bank: shinhan, title: 전세자금대출 상품설명서, url: "https://img.shinhan.com/sbank2016/form/20181206961100010022WF00001000000001.PDF"}
+- {id: shinhan_mortgage_desc, bank: shinhan, title: 주택담보대출 상품설명서, url: "https://img.shinhan.com/sbank2016/form/20181206961000010024WF00001000000001.PDF"}
+- {id: woori_care, bank: woori, title: 대출거래 유의사항, url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0017"}
+- {id: woori_cut, bank: woori, title: 금리인하요구권, url: "https://spot.wooribank.com/pot/Dream?withyou=LNLON0007"}
+- {id: woori_doc, bank: woori, title: 대출 준비서류, url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0016"}
+- {id: woori_extend, bank: woori, title: 자주 묻는 질문 대출 연장, url: "https://spot.wooribank.com/pot/Dream?withyou=CQCCS0002&cc=c006332%3Ac009215&questionid=KNOW0000000621&DetailCategoryid=NODE0000000694"}
+- {id: woori_fee, bank: woori, title: 대출 관련 수수료, url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0018"}
+- {id: woori_late, bank: woori, title: 연체대출금리 안내, url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0076"}
+- {id: woori_p121, bank: woori, title: "예금담보대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0053&cc=c010528%3Ac010531&PRD_CD=P020000121"}
+- {id: woori_p4, bank: woori, title: "우리 사잇돌 중금리대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020000004"}
+- {id: woori_p55, bank: woori, title: "우리 주거래 직장인대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020000055"}
+- {id: woori_p6103, bank: woori, title: "우리스마트전세론(서울보증)", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0055&cc=c010528%3Ac010531&PRD_CD=P020006103"}
+- {id: woori_p6111, bank: woori, title: "우리 청년맞춤형 월세대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0055&cc=c010528%3Ac010531&PRD_CD=P020006111"}
+- {id: woori_p6140, bank: woori, title: "우리 WON하는 직장인대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0060&cc=c010528%3Ac010531&PRD_CD=P020006140"}
+- {id: woori_p6197, bank: woori, title: "우리WON주택대출", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0056&cc=c010528%3Ac010531&PRD_CD=P020006197"}
+- {id: woori_p6665, bank: woori, title: "우리WON주택대출(오피스텔-갈아타기) (판매종료)", url: "https://spot.wooribank.com/pot/Dream?withyou=POLON0056&cc=c010528%3Ac010531&PRD_CD=P020006665"}
+- {id: woori_reject, bank: woori, title: 대출거절사유 고지제도, url: "https://spot.wooribank.com/pot/Dream?withyou=LNLON0014"}
+- {id: woori_rent, bank: woori, title: 주거안정 월세대출, url: "https://svc.wooribank.com/svc/Dream?withyou=HBFLN0032"}
+- {id: woori_wwwext, bank: woori, title: 기간연장신청 이용안내, url: "https://spib.wooribank.com/pib/help?withyou=PSLON0075"}
+- {id: nh_p3, bank: nonghyup, title: "공무원가계자금대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000003&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p10, bank: nonghyup, title: "신나는직장인대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000010&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p528, bank: nonghyup, title: "NH전세대출(서울보증보험)", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000528&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p583, bank: nonghyup, title: "NH전세대출(주택금융공사)", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000583&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p631, bank: nonghyup, title: "샐러리맨우대대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000631&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p675, bank: nonghyup, title: "NH튼튼직장인대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000675&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p706, bank: nonghyup, title: "NH전세대출(주택도시보증공사)", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000706&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p712, bank: nonghyup, title: "NH새희망홀씨Ⅱ", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000712&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p724, bank: nonghyup, title: "NH사잇돌중금리대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000724&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p725, bank: nonghyup, title: "NH금융리더론", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000725&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p786, bank: nonghyup, title: "NH청년 전월세대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000786&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p848, bank: nonghyup, title: "NH전세대출(주택금융공사-부분분할상환)", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000848&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p854, bank: nonghyup, title: "NH모바일전세대출+", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000854&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p937, bank: nonghyup, title: "NH주택담보대출_5년주기형", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000937&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p950, bank: nonghyup, title: "NH첫시작엔대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000950&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p957, bank: nonghyup, title: "NH햇살론119", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000957&v_naacDsDtlc=1&listServiceId=BFLNW0000R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_credit_desc, bank: nonghyup, title: "가계대출 상품설명서", url: "https://img.nonghyup.com/file/ebank/product/agree/2010123.pdf"}
+- {id: nh_jeonse_desc, bank: nonghyup, title: "전세자금대출 상품설명서", url: "https://img.nonghyup.com/file/ebank/product/guide/2011047.pdf"}
+- {id: nh_card_rate, bank: nonghyup, title: "농협카드 상품별 수수료율(현금서비스·카드론)", url: "https://card.nonghyup.com/content/html/ip/ci/ipci1471c.html", cut: ["신용카드상품", null]}
+- {id: kb_card_cash, bank: kookmin, title: "KB국민카드 단기카드대출(현금서비스)", url: "https://m.kbcard.com/FNC/DVIEW/MFBMCXHIAFLC0009", cut: ["이용가능금액", "카드 대금 결제"]}
+- {id: kb_card_long, bank: kookmin, title: "KB국민카드 장기카드대출(카드론)", url: "https://m.kbcard.com/FNC/DVIEW/MFAMCXHIAFLC0003", cut: ["이용가능금액", "대출조회내역은"]}
+- {id: hana_card_cash, bank: hana, title: "하나카드 단기카드대출(현금서비스)", url: "https://www.hanacard.co.kr/OPF05000000N.web", cut: ["기본 상품정보", "자주찾는 메뉴"]}
+- {id: hana_card_long, bank: hana, title: "하나카드 장기카드대출(카드론)", url: "https://www.hanacard.co.kr/OPF10000000N.web", cut: ["기본 상품정보", "자주찾는 메뉴"]}
+- {id: woori_card_cash, bank: woori, title: "우리카드 단기카드대출(현금서비스)", url: "https://pc.wooricard.com/dcpc/yh1/lon/lon02/useadvaplc/H1LON102S00.do", cut: ["상품안내", "연관메뉴 바로가기"]}
+- {id: woori_card_long, bank: woori, title: "우리카드 장기카드대출(카드론)", url: "https://pc.wooricard.com/dcpc/yh1/lon/lon03/useadvaplc/H1LON103S00.do", cut: ["상품안내", "연관메뉴 바로가기"]}
+- {id: shinhan_card_cash, bank: shinhan, title: "신한카드 단기카드대출(현금서비스)", url: "https://www.shinhancard.com/pconts/html/finance/cashService/CONFM60016/CONFM60016R01.html", cut: ["이용동의·미동의", "신청하기"]}
+- {id: shinhan_card_delay, bank: shinhan, title: "신한카드 장기카드대출(카드론) 결제 연기", url: "https://www.shinhancard.com/pconts/html/finance/cashLoan/CONFM60026/CONFM60026R01.html", cut: ["엔젤서비스(결제 연기)", "신청하기"]}
+- {id: shinhan_card_rate, bank: shinhan, title: "신한카드 상품별 수수료율(현금서비스·카드론)", url: "https://www.shinhancard.com/pconts/html/helpdesk/guide/CONFM90022/CONFM90022R02.html", cut: ["상품별 수수료율", "신용카드상품 가맹점"]}
+- {id: im_fee, bank: im, title: "대출 수수료", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_42/sda_422/1186752_1332.html", cut: ["대출 수수료", null]}
+- {id: im_doc, bank: im, title: "대출서류 및 비용", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_431/1186801_1333.html", cut: ["대출서류 및 비용", null]}
+- {id: im_cut, bank: im, title: "금리인하요구권(가계대출)", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_432/sda_4321/1186851_1341.html", cut: ["가계자금대출", null]}
+- {id: im_reject, bank: im, title: "가계대출 거절사유 안내제도", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_435/1211151_4571.html", cut: ["가계대출 거절사유", null]}
+- {id: im_late, bank: im, title: "대출연체금리", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_433/1186853_1343.html", cut: ["대출연체금리", null]}
+- {id: im_late_ex, bank: im, title: "대출연체금리 및 지연배상금액 예시", url: "https://www.imbank.co.kr/cms/fnm/loan/sda_43/sda_434/1202101_3931.html", cut: ["대출연체금리 및", null]}
+- {id: im_p1415, bank: im, title: "iM직장인 간편신용대출", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20280801001415001"}
+- {id: im_p1120, bank: im, title: "똑똑딴딴 중금리대출", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20280101001120003"}
+- {id: im_p761, bank: im, title: "iM새희망홀씨대출Ⅱ", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20280101000761007"}
+- {id: im_p1087, bank: im, title: "iM징검다리론", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20280101001087002"}
+- {id: im_p2057, bank: im, title: "iM웰컴대경청년신용대출", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20280101002057001"}
+- {id: im_p3863, bank: im, title: "아낌e보금자리론", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20283863000001002"}
+- {id: nh_p679, bank: nonghyup, title: "버팀목전세자금대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000679&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: nh_p660, bank: nonghyup, title: "내집마련 디딤돌 대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000660&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}

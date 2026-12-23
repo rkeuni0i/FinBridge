@@ -13,6 +13,9 @@
    Decision은 글을 쓰지 못해서 답변 모델은 고를 수 없다(models.yaml의 answer).
    Gemini를 부르는 방식은 models.yaml answer.api(vertex 기본 | dev)로 정한다.
    항목이 비어 있는 담당(지금은 일반·대출·카드)은 답을 만들지 않고 상담원 연결 안내만 한다.
+   일반 담당은 먼저 전화 업무인지 본다(core/task.py). 조회와 이체 한도 낮추기는 본인 확인 뒤 직접 처리하고,
+   나머지는 고른 은행의 규칙(kb/banks.yaml)대로 방법을 안내하거나 상담원에게 넘긴다. 카드·대출도 업무면 같은 규칙으로 안내한다.
+   본인 확인 번호는 /api/verify로만 받고, 조회 결과와 함께 모델·기록에 넣지 않는다.
 4. 기록: 끝난 말마다 가린 대화를 data/rebuild/conversations/에 저장한다(core/history.py).
 
 - 질문 여러 개 나누기(multi_intent.py)는 아직 붙이지 않았다(4단계).
@@ -28,9 +31,11 @@ import re
 import shutil
 import subprocess
 import sys
+import queue
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -44,6 +49,7 @@ sys.path.insert(0, str(ROOT / "rebuild" / "eval"))
 sys.path.insert(0, str(ROOT / "rebuild"))
 sys.path.insert(0, str(ROOT / "rebuild" / "core"))
 sys.path.insert(0, str(ROOT / "docs" / "structure"))
+sys.path.insert(0, str(ROOT / "rebuild" / "bank"))
 
 KEYS = ("GEMINI_API_KEY", "GOOGLE_CLOUD_PROJECT")
 
@@ -62,15 +68,28 @@ def load_user_env() -> None:
 
 load_user_env()
 import agent_kb  # noqa: E402
+import attempts  # noqa: E402
 import decision_top4  # noqa: E402
+import doc_answer  # noqa: E402
+import docs  # noqa: E402
+import fraud_check  # noqa: E402
+import fixed  # noqa: E402
 import fraud_kb  # noqa: E402
+import handoff  # noqa: E402
 import history  # noqa: E402
 import judge as judge_mod  # noqa: E402
 import make as structure  # noqa: E402  docs/structure/make.py
-import plan as structure_plan  # noqa: E402  docs/structure/plan.py (제안)
+import detail as structure_detail  # noqa: E402  docs/structure/detail.py
+import plan as structure_plan  # noqa: E402  docs/structure/plan.py
+import data_map as structure_data  # noqa: E402  docs/structure/data_map.py
+import plan_change as structure_change  # noqa: E402  docs/structure/plan_change.py (검토용 제안)
+
+STRUCTURES = {"/structure.svg": structure, "/structure-detail.svg": structure_detail, "/structure-plan.svg": structure_plan, "/structure-data.svg": structure_data, "/structure-change.svg": structure_change}
 import run_top4  # noqa: E402
+import task  # noqa: E402
 import top4_kb  # noqa: E402
 import turn  # noqa: E402
+from bank import bank  # noqa: E402
 from protect import protect  # noqa: E402
 
 # 100만 토큰당 달러. Gemini 3.8 Flash는 2026-12-31까지 할인가(이후 1.50 / 7.50). Decision 2는 입력만 계산한다.
@@ -96,22 +115,77 @@ def gemini_api() -> str:
     return GEMINI_API_OVERRIDE or judge_mod.models()["answer"].get("api", "vertex")
 
 
-def gemini(system: str, contents: str, max_tokens: int, schema: dict | None = None) -> dict:
+_client_lock = threading.Lock()
+
+
+def client(api: str):
     from google import genai
+    with _client_lock:   # 첫 요청이 겹쳐 둘을 만들면 버려진 쪽이 닫히면서 쓰던 요청이 실패한다
+        if api not in _clients:
+            _clients[api] = (genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global")
+                             if api == "vertex" else genai.Client(api_key=os.environ["GEMINI_API_KEY"]))
+        return _clients[api]
+
+
+def _first_to_speak(call, hedge: float | None):
+    """요청이 hedge초 안에 첫 글을 못 내면 똑같은 요청을 하나 더 보내고, 먼저 말하기 시작한 쪽만 쓴다.
+    가끔 10초 넘게 걸리는 요청이 있어서 넣었다. 첫 글이 늦은 요청만 비용이 두 번 든다."""
+    out, lock, winner, errors = queue.Queue(), threading.Lock(), [], []
+
+    def run(me: int) -> None:
+        try:
+            for r in call():
+                with lock:
+                    if not winner and r.text:
+                        winner.append(me)
+                    if winner and winner[0] != me:
+                        return
+                if winner:
+                    out.put(r)
+            out.put(None)
+        except Exception as e:  # noqa: BLE001
+            out.put((me, e))
+    count = 1
+    threading.Thread(target=run, args=(1,), daemon=True).start()
+    while True:
+        try:
+            r = out.get(timeout=hedge if count == 1 and not winner else None)
+        except queue.Empty:
+            count = 2
+            threading.Thread(target=run, args=(2,), daemon=True).start()
+            continue
+        if r is None:
+            return
+        if isinstance(r, tuple):
+            errors.append(r[1])
+            if (winner and winner[0] == r[0]) or len(errors) == count:
+                raise r[1]
+            continue
+        yield r
+
+
+def gemini(system: str, contents: str, max_tokens: int, schema: dict | None = None, on_text=None, model: str | None = None, level: str = "LOW", hedge: float | None = 3.5) -> dict:
+    """on_text: 글이 만들어지는 대로 지금까지의 글 전체를 넘겨받는 함수. 없으면 다 만든 뒤 한 번에 받는다."""
     from google.genai import types
     api = gemini_api()
-    if api not in _clients:
-        _clients[api] = (genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global")
-                         if api == "vertex" else genai.Client(api_key=os.environ["GEMINI_API_KEY"]))
     extra = {"response_mime_type": "application/json", "response_schema": schema} if schema else {}
     config = types.GenerateContentConfig(system_instruction=system, temperature=0, max_output_tokens=max_tokens,
-                                         thinking_config=types.ThinkingConfig(thinking_level="LOW"), **extra)
-    model = judge_mod.models()["answer"]["model"]
-    start = time.perf_counter()
-    r = _clients[api].models.generate_content(model=model, contents=contents, config=config)
-    u = r.usage_metadata
-    return {"text": (r.text or "").strip(), "초": time.perf_counter() - start, "입력": u.prompt_token_count,
-            "출력": (u.candidates_token_count or 0) + (u.thoughts_token_count or 0), "모델": model, "api": api}
+                                         thinking_config=types.ThinkingConfig(thinking_level=level), **extra)
+    model = model or judge_mod.models()["answer"]["model"]
+    models, start, text, first = client(api).models, time.perf_counter(), "", None
+    u = None
+    if on_text:
+        for r in _first_to_speak(lambda: models.generate_content_stream(model=model, contents=contents, config=config), hedge):
+            if r.text:
+                first = first or time.perf_counter() - start
+                text += r.text
+                on_text(text)
+            u = r.usage_metadata or u
+    else:
+        r = models.generate_content(model=model, contents=contents, config=config)
+        text, u = r.text or "", r.usage_metadata
+    return {"text": text.strip(), "초": time.perf_counter() - start, "첫 글": first, "입력": u.prompt_token_count,
+            "출력": (u.candidates_token_count or 0) + (u.thoughts_token_count or 0), "생각": u.thoughts_token_count or 0, "모델": model, "api": api}
 
 
 # ---------------------------------------------------------------- Google Cloud 로그인(ADC)
@@ -195,18 +269,19 @@ def cancel_login() -> dict:
 MAX_SESSIONS = 200
 _sessions: dict[str, turn.State] = {}
 _locks: dict[str, threading.Lock] = {}
+_works: dict[str, task.Work] = {}   # 본인 확인과 업무 진행 상태
 _sessions_lock = threading.Lock()
 _draw_lock = threading.Lock()
 
 
-def session(sid: str) -> tuple[turn.State, threading.Lock]:
+def session(sid: str) -> tuple[turn.State, task.Work, threading.Lock]:
     with _sessions_lock:
         if sid not in _sessions:
             while len(_sessions) >= MAX_SESSIONS:   # 가장 오래된 상담부터 버린다
                 old = next(iter(_sessions))
-                _sessions.pop(old), _locks.pop(old)
-            _sessions[sid], _locks[sid] = turn.State(), threading.Lock()
-        return _sessions[sid], _locks[sid]
+                _sessions.pop(old), _locks.pop(old), _works.pop(old)
+            _sessions[sid], _locks[sid], _works[sid] = turn.State(), threading.Lock(), task.Work()
+        return _sessions[sid], _works[sid], _locks[sid]
 
 
 # ---------------------------------------------------------------- 담당 답변
@@ -268,45 +343,235 @@ def answer(name: str, text: str, talk_so_far: list[dict], back_to: str | None = 
             "request": {"model": model, "api": g["api"], "system_instruction": system, "contents": contents}}
 
 
-def chat(raw: str, sid: str) -> dict:
-    """고객 말 한 마디를 처리한다. 답변까지 성공했을 때만 상태를 바꾼다(오류가 나면 같은 말을 다시 보낼 수 있다)."""
-    state, lock = session(sid)
+def do_check(work: task.Work, state: turn.State, d: dict, text: str, asked) -> tuple[dict | None, task.Result | None]:
+    """사기 담당의 확인 단계. 결정(d)에 check를 적는다. 돌려주는 것: (판단, 결과). asked: 미리 시작해 둔 판단."""
+    if fraud_check.working(work):
+        if d["action"] == "상담원":
+            return None, None
+        c = asked.result()
+        if c.get("실패"):   # 본인 거래인지 알 수 없으면 확인되지 않은 것으로 본다
+            d.update(category="사기", reason="확인 단계 판단 실패")
+            return c, fraud_check.hand_over(work, work.task)
+        if c["고름"] == "unclear" and d["category"] != "사기" and not task.read_hint(text):   # 다른 용건으로 넘어갔다. 변경은 계속 막힌다
+            work.stop()
+            return c, None
+        how, done = fraud_check.follow(work, state, c["고름"], text, bank())
+        d["check"] = {"질문": "확인 중"}.get(how, how)
+        d.update(category=state.checking["back"] if how == "본인 거래" else "사기",
+                 reason={"본인 거래": "본인 거래로 확인됨", "상담원": "본인 거래로 확인되지 않음", "위험": "확인 중 위험 신호", "질문": "확인 중 사기 질문"}.get(how, "본인 거래인지 확인 중"))
+        if d["check"] == "확인 중":
+            d["urgency"] = "확인 필요"
+            d["asks"] = how == "질문"
+        elif how == "본인 거래":
+            d["urgency"] = "일반"
+        return c, done
+    if d["category"] != "사기" or d["action"] != "담당" or d.get("visit") or "사기" in state.visited or d["reason"] in ("판단 모델 실패", "사기 위험·예방 질문"):
+        return None, None
+    c = fraud_check.judge("start", text, state.history)
+    if c["고름"] not in ("withdrawal", "loan"):
+        return c, None
+    back = state.checking["back"] if state.checking else state.current or fraud_check.cfg()["kinds"][f"check_{c['고름']}"]["back"]
+    done = fraud_check.begin(work, state, c["고름"], text, bank())
+    if done.action == "상담원":
+        d.update(check="상담원", reason="본인 거래로 확인되지 않음")
+    else:
+        d.update(check="확인 중", back=back, reason="본인 거래인지 확인 중", urgency="확인 필요")
+    return c, done
+
+
+def do_task(work: task.Work, state: turn.State, d: dict, text: str) -> tuple[dict | None, task.Result | None]:
+    """일반·카드·대출 담당의 말이 전화 업무면 진행하거나 안내한다. 돌려주는 것: (업무 판단, 결과). 업무가 아니면 결과는 None."""
+    if d["action"] != "담당" or d["category"] not in ("일반", "카드", "대출"):
+        if not d.get("visit"):   # 사기 예방만 잠깐 물은 것이면 하던 확인을 그대로 둔다
+            work.stop()
+        return None, None
+    if work.task and task.cfg()["tasks"][work.task].get("cat", "일반") != d["category"]:   # 다른 담당의 업무로 넘어갔다
+        work.stop()
+    waiting = work.stage is not None
+    if work.stage in task.TALK:
+        if d["reason"] == "판단 모델 실패":   # 사기 의심을 확인하지 못한 채로 한도를 바꾸지 않는다
+            return None, task.human(work, "지금은 안전 확인을 할 수 없어 직접 처리하지 않습니다.", "판단 모델이 응답하지 않아 사기 의심인지 확인하지 못함")
+        if done := task.listen(work, state, text, bank()):
+            return None, done
+    t = task.judge(text, state.history, waiting, category=d["category"])
+    name = t["업무"]
+    if waiting and name == "cancel":
+        return t, task.cancel(work)
+    if waiting and (name == work.task or name == "none" and d["reason"] in ("이어지는 말", "판단 모델 실패")):
+        return t, task.remind(work, text)
+    if name in task.cfg()["tasks"]:
+        return t, task.start(work, state, name, text, bank())
+    work.stop()
+    return t, None
+
+
+_pool = ThreadPoolExecutor(16)
+
+
+class Early:
+    """판단이 끝나기를 기다리지 않고 문서 답을 먼저 만들기 시작한다. 확인을 통과한 문장도 open()을 부르기 전에는 내보내지 않는다."""
+
+    def __init__(self, agent: str, bank_id: str, text: str, talk: list[dict]):
+        self.key, self.lock, self.said, self.emit = (agent, bank_id), threading.Lock(), [], None
+        self.job = _pool.submit(doc_answer.reply, agent, bank_id, text, list(talk), self._say)
+
+    def _say(self, sentence: str) -> None:
+        with self.lock:
+            self.said.append(sentence)
+            if self.emit:
+                self.emit(sentence)
+
+    def open(self, emit) -> dict:
+        with self.lock:
+            self.emit = emit
+            for s in self.said if emit else []:
+                emit(s)
+        return self.job.result()
+
+
+NO = re.compile(r"\s*(아니\S*|아뇨|괜찮\S*|됐\S*|필요\s?없\S*|안\s?해도\s?\S*)([\s,.!]+(아니\S*|괜찮\S*|됐\S*|필요\s?없\S*|안\s?해도\s?\S*|감사\S*|고마\S*|네|이제|지금은))*[\s.!]*")   # 연결을 사양하는 말만. 다른 말이 섞이면 맞지 않는다
+
+
+def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
+    """고객 말 한 마디를 처리한다. 답변까지 성공했을 때만 상태를 바꾼다(오류가 나면 같은 말을 다시 보낼 수 있다).
+    emit: 문서 답에서 확인이 끝난 문장을 먼저 보여 줄 때 부르는 함수."""
+    began = time.perf_counter()
+    state, work, lock = session(sid)
     with lock:
+        if bank_id and not state.history:   # 은행은 상담을 시작할 때만 정한다
+            task.rules(bank_id)
+            work.bank = bank_id
         text, masked = protect(raw)
+        text = task.hide(work, text)
         before = state.current
+        bank_now = work.bank or task.banks()["default"]
+        early, waiting = None, work.stage is not None
+        declined = bool(state.history) and state.history[-1]["text"].endswith((doc_answer.OFFER, doc_answer.REST)) and bool(NO.fullmatch(text))
+
+        def docs_reply(cat: str) -> dict:
+            nonlocal early
+            if not early or early.key != (cat, bank_now):
+                early = Early(cat, bank_now, text, state.history)
+            return early.open(emit)
+        if not waiting and not declined and (before == "대출" or "대출" in text) and docs.scope("대출", bank_now):   # 대출 문의로 보이면 판단과 동시에 답을 준비한다
+            early = Early("대출", bank_now, text, state.history)
+        asked = _pool.submit(fraud_check.judge, "progress", text, list(state.history)) if fraud_check.working(work) else None
         j = turn.judge(state, text)
         d = turn.decide(state, j)
         j["비용"] = cost(j["모델"], j["입력"], j["출력"])
-        out = {"고객 말": text, "가린 정보": masked, "판단": j, "결정": d, "이전 담당": before, "카테고리": d["category"], "답변": None}
-        if d["action"] == "되묻기":
+        out = {"고객 말": text, "가린 정보": masked, "판단": j, "결정": d, "이전 담당": before, "카테고리": d["category"], "답변": None, "업무 판단": None}
+        declined = declined and d["action"] == "담당" and d["category"] == before
+        if not early and not waiting and not declined and d["action"] == "담당" and d["category"] in docs.SRC and docs.scope(d["category"], bank_now):
+            early = Early(d["category"], bank_now, text, state.history)
+        c, done = do_check(work, state, d, text, asked)
+        if c:
+            c["비용"] = cost(c["모델"], c["입력"], c["출력"])
+            out["확인 단계"] = {"판단": c, "근거": done.facts if done else []}
+        out["카테고리"] = d["category"]
+        t = None
+        if not done and not d.get("asks") and not declined:
+            t, done = do_task(work, state, d, text)
+        if t:
+            t["비용"] = cost(t["모델"], t["입력"], t["출력"])
+            out["업무 판단"] = t
+        told = None
+        topic = ((t or {}).get("대표 질문") or {}).get("고름")
+        if topic and topic not in work.told and (not done or done.action in ("안내", "상담원")) and not task.blocked(state):
+            told = doc_answer.fixed_reply(bank_now, topic, emit)
+        searchable = d["category"] in docs.SRC and bool(docs.scope(d["category"], bank_now))
+        extra = ""
+        if told:
+            work.told.add(topic)
+            out["답변"] = told
+            if done and topic == "extend" and t["업무"] == "loan_extend":   # 방법은 고정 답이 말했으니 되풀이하지 않는다
+                done = task.guide(work, "loan_extend", brief=True)
+            extra = told["답"] + "\n\n" if done else ""
+            out["reply"] = extra + done.reply if done else told["답"]
+        elif done:
+            if searchable and done.action in ("안내", "상담원") and not task.blocked(state):   # 업무 안내만으로는 서류·조건 질문에 답이 안 된다
+                out["답변"] = docs_reply(d["category"])
+                extra = out["답변"]["답"] + "\n\n" if out["답변"]["사실"] else ""
+            out["reply"] = extra + done.reply
+        elif declined:
+            out["reply"] = "네, 알겠습니다. 더 필요하신 일이 있으면 말씀해 주세요."
+        elif d["action"] == "되묻기":
             out["reply"] = turn.ask_text(d)
         elif d["action"] == "상담원":
             out["reply"] = "네, 상담원에게 바로 연결해 드리겠습니다."
         elif agent_kb.ready(d["category"]):
-            back = before if d.get("visit") else None
+            back = before if d.get("visit") else "본인 거래 확인" if d.get("asks") else None
             out["답변"] = answer(d["category"], text, state.history, back)
-            out["reply"] = out["답변"]["답"] + (f"\n\n이어서 {back} 문의를 도와드리겠습니다." if back and out["답변"]["사실"] else "")
+            out["reply"] = out["답변"]["답"] + ("\n\n" + fraud_check.remind(work).reply if d.get("asks") else f"\n\n이어서 {back} 문의를 도와드리겠습니다." if back and out["답변"]["사실"] else "")
         elif d["urgency"] == "긴급":
             out["reply"] = (f"급한 {d['category']} 문의로 확인했습니다. 기다리지 않으시도록 {d['category']} 담당 상담원에게 먼저 연결해 드리겠습니다.")
+        elif searchable:
+            out["답변"] = docs_reply(d["category"])
+            out["reply"] = out["답변"]["답"] + (f"\n\n{doc_answer.OFFER}" if out["답변"].get("상담원 연결") == "안내 후" else "")
         elif before == d["category"]:
             out["reply"] = f"네, {d['category']} 문의를 이어서 확인했습니다. {d['category']} 지식베이스가 아직 준비 중이라 담당 상담원이 안내해 드리겠습니다."
         else:
             out["reply"] = (f"{d['category']} 문의로 확인했습니다. {d['category']} 지식베이스는 아직 준비 중이라 자동 답변을 드리지 않고, "
                             f"{d['category']} 담당 상담원에게 연결해 드리겠습니다.")
+        out["연결 까닭"] = None if declined else handoff_why(d, done, out["답변"], bool(extra))
         turn.apply(state, text, d)
-        turn.add_reply(state, out["reply"])
+        record = extra + done.record if done else out["reply"]   # 조회 결과는 모델과 기록에 넣지 않는다
+        turn.add_reply(state, record)
+        out["업무"] = {**work.view(), "처리": done.action if done else None}
+        out["처리한 일"] = done.safe if done and done.action == "업무" else None
         out["상태"] = {k: v for k, v in state.to_dict().items() if k != "history"}
-        costs = [x["비용"] for x in (j, out["답변"]) if x and x.get("비용") is not None]
+        costs = [x["비용"] for x in (j, c, t, out["답변"]) if x and x.get("비용") is not None]
         out["비용 합"] = sum(costs) if costs else None
-        history.save(sid, raw_turn(out))
+        out["걸린 초"] = time.perf_counter() - began
+        history.save(sid, raw_turn({**out, "reply": record}))
+        out["인계"] = handoff.build(history.read(sid)["말"])
         return out
+
+
+def verify(sid: str, body: dict) -> dict:
+    """번호 전용 입력창. 받은 값은 비교에만 쓰고 모델·기록·오류 글에 넣지 않는다."""
+    state, work, lock = session(sid)
+    with lock:
+        name = work.view()["업무"]
+        done = task.verify(work, state, bank(), **{k: str(body.get(k) or "")[:20] for k in ("account", "name", "birth", "pin")})
+        state.history.append({"role": "고객", "text": "(본인 확인 창에 입력함)"})
+        turn.add_reply(state, done.record)
+        if state.checking and done.action == "상담원":
+            turn.confirm(state)
+        view = {k: v for k, v in state.to_dict().items() if k != "history"}
+        history.save(sid, {"고객": "(본인 확인 창에 입력함)", "상담": done.record, "담당": state.current, "처리": done.action, "잠깐": False,
+                           "이유": f"{name} 본인 확인", "긴급도": "일반", "가린 정보": {}, "쓴 사실": [f["id"] for f in done.facts], "상태": view, "비용": 0,
+                           "연결 까닭": done.why, **seen(work.view()), "처리한 일": done.safe if done.action == "업무" else None, "업무 이름": name})
+        return {"인계": handoff.build(history.read(sid)["말"]), "reply": done.reply, "기록": done.record, "업무": {**work.view(), "처리": done.action}, "상태": view, "근거": done.facts}
+
+
+def seen(view: dict) -> dict:
+    """상담원 인계에 쓰는 업무 상태."""
+    return {"은행": view["은행"], "본인 확인": view["본인 확인"], "틀린 횟수": view["틀린 횟수"]}
+
+
+def handoff_why(d: dict, done: task.Result | None, a: dict | None, said_first: bool) -> str | None:
+    """고객에게 상담원 연결을 말한 까닭. 말하지 않았으면 None. said_first: 업무 안내 앞에 답(a)을 붙여 말했는가."""
+    if done and done.action == "상담원":
+        return done.why
+    if d["action"] == "상담원":
+        return handoff.ASKED
+    if d["action"] == "되묻기" or done and not said_first:   # 되묻는 중이거나 업무 안내만 말했다(찾지 못한 문서 답은 말하지 않는다)
+        return None
+    if a is None:
+        return f"{d['category']} 담당의 답변 자료가 아직 없음"
+    if d.get("visit") or d.get("asks") or a.get("상담원 연결") != "즉시" and (a["사실"] or a.get("문서")):
+        return None
+    if a.get("문서"):
+        return "답의 일부가 문서와 맞는지 확인되지 않아 말하지 않음" if a["사실"] else "은행 공식 문서에서 답을 찾지 못함"
+    return "바로 연결해야 하는 사기 상황" if a["사실"] else "사기 담당 자료에 맞는 안내가 없음"
 
 
 def raw_turn(out: dict) -> dict:
     """기록에 남길 것. 가린 말만 넣는다."""
     d, a = out["결정"], out["답변"]
-    return {"고객": out["고객 말"], "상담": out["reply"], "담당": d["category"], "처리": d["action"], "잠깐": bool(d.get("visit")), "이유": d["reason"],
-            "긴급도": d["urgency"], "가린 정보": out["가린 정보"], "쓴 사실": [f["id"] for f in a["사실"]] if a else [], "상태": out["상태"], "비용": out["비용 합"]}
+    return {"고객": out["고객 말"], "상담": out["reply"], "담당": d["category"], "처리": out["업무"]["처리"] or d["action"], "잠깐": bool(d.get("visit")), "이유": d["reason"],
+            "긴급도": d["urgency"], "가린 정보": out["가린 정보"], "쓴 사실": [f["id"] for f in (a["사실"] if a else out.get("확인 단계", {}).get("근거", []))], "상태": out["상태"], "비용": out["비용 합"],
+            "연결 까닭": out["연결 까닭"], "일부만 답함": bool(a and a.get("문서") and a.get("상담원 연결") == "안내 후"), **seen(out["업무"]), "처리한 일": out["처리한 일"]}
 
 
 # ---------------------------------------------------------------- 지식베이스·자료
@@ -322,19 +587,75 @@ def kb_top4() -> dict:
 
 def kb_fraud() -> dict:
     kb = fraud_kb.load()
+    agents = agent_kb.summary()
+    for a in agents:
+        if n := docs.count(a["담당"]):
+            a.update({"준비됨": True, "문서": n})
     return {"file": "rebuild/kb/fraud.yaml", "kb": kb, "sources": source_index(),
-            "check": fraud_kb.check(kb), "answer_system": answer_prompt("사기", agent_kb.load("사기")), "agents": agent_kb.summary(), "agents_check": agent_kb.check()}
+            "check": fraud_kb.check(kb), "answer_system": answer_prompt("사기", agent_kb.load("사기")), "agents": agents, "agents_check": agent_kb.check()}
+
+
+def original(sid: str) -> Path | None:
+    """받아 둔 원본 PDF. 목록에 있는 자료만 연다."""
+    if sid.startswith("law:"):
+        f = ROOT / "docs" / "laws" / f"{fraud_kb.law_article(sid)[0]}.pdf"
+    elif sid.startswith("doc:"):
+        f = ROOT / "docs" / "loan_sources" / "files" / f"{docs.source(sid[4:])['id']}.pdf"
+    else:
+        name = source_index()[sid].get("파일")
+        f = SRC / name if name else None
+    return f if f and f.exists() and f.suffix == ".pdf" else None
+
+
+def loan_sources() -> list[dict]:
+    today = date.today().isoformat()
+    n = {}
+    for c in docs.chunks("대출"):
+        n[c["id"].rsplit(".", 1)[0]] = n.get(c["id"].rsplit(".", 1)[0], 0) + 1
+    return [{"id": "doc:" + r["id"], "은행": "공공기관" if r["bank"] == docs.COMMON else doc_answer.bank_name(r["bank"]), "제목": r["title"], "주소": r["url"], "받은 날": r["받은 날"],
+             "유효 끝": r.get("유효 끝"), "지남": bool(r.get("유효 끝") and r["유효 끝"] < today), "PDF": original("doc:" + r["id"]) is not None, "조각": n.get(r["id"], 0)}
+            for r in json.loads((ROOT / "docs/loan_sources/index.json").read_text(encoding="utf-8"))]
+
+
+def loan_fixed() -> dict:
+    """대표 질문의 고정 답과 근거. 근거를 쓸 수 없는 답은 '사용'이 거짓이고 문서 검색으로 답한다."""
+    c = fixed.cfg()
+    rows = [{"질문": t["name"], "은행": doc_answer.bank_name(b), "문장": [x["s"] for x in c["answers"][b].get(k, [])], "사용": bool(got := fixed.answer(b, k)),
+             "근거": [doc_answer.fact("대출", g) for g in {g["id"]: g for x in got or [] for g in x["근거"]}.values()],
+             "유효 끝": min((g["until"] for x in got or [] for g in x["근거"] if g["until"]), default=None)} for k, t in c["topics"].items() for b in c["answers"]]
+    return {"파일": "rebuild/kb/loan_fixed.yaml", "검사": fixed.check(), "답": rows}
+
+
+def loan_cases() -> list[dict]:
+    """대출 시험 41문장의 정답과 마지막 시험 결과. AI Hub 문장이라 이 PC의 data/ 안에만 있고 GitHub에는 올리지 않는다."""
+    folder = ROOT / "data" / "rebuild" / "eval"
+    if not (folder / "loan_cases.json").exists():
+        return []
+    f = folder / "speed_final.json"
+    done = {r["n"]: r for r in json.loads(f.read_text(encoding="utf-8"))} if f.exists() else {}
+    title = {c["id"]: c for c in docs.chunks("대출")}
+    out = []
+    for c in json.loads((folder / "loan_cases.json").read_text(encoding="utf-8")):
+        r = done.get(c["n"], {})
+        ok = None if not r or "오류" in r else (r["찾음"] and all(re.search(p, r["답"]) for p in c["꼭"])) if c["근거"] else not r["찾음"]
+        out.append({"n": c["n"], "질문": c["질문"], "은행": doc_answer.bank_name(c["은행"]), "근거": c["근거"], "꼭": c["꼭"],
+                    "정답 자료": [doc_answer.fact("대출", title[i]) for i in c["근거 조각"] if i in title][:6],
+                    "답": r.get("답"), "찾음": r.get("찾음"), "맞음": ok, "쓴 자료": [doc_answer.fact("대출", x) for x in r.get("근거", [])], "초": r.get("첫 문장")})
+    return out
 
 
 def source(sid: str) -> dict:
     if sid.startswith("law:"):
         name, text = fraud_kb.law_article(sid)
         return {"id": sid, "기관": "국가법령정보센터", "내용": f"{name} {sid.rsplit(' ', 1)[1]}",
-                "파일": f"docs/laws/{name}.pdf", "text": text}
+                "파일": f"docs/laws/{name}.pdf", "PDF": original(sid) is not None, "text": text}
+    if sid.startswith("doc:"):
+        r = docs.source(sid[4:])
+        return {"유효 끝": r.get("유효 끝"), "PDF": original(sid) is not None, "id": sid, "기관": "공공기관" if r["bank"] == docs.COMMON else doc_answer.bank_name(r["bank"]), "내용": r["title"], "주소": r["url"], "받은 날": r["받은 날"], "text": r["text"]}
     meta = source_index().get(sid)
     if meta is None:
         raise KeyError(sid)
-    return {**meta, "text": (SRC / "text" / f"{sid}.txt").read_text(encoding="utf-8")}
+    return {**meta, "PDF": original(sid) is not None, "text": (SRC / "text" / f"{sid}.txt").read_text(encoding="utf-8")}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -362,15 +683,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(kb_fraud())
             elif u.path == "/api/source":
                 self._json(source(q["id"][0]))
+            elif u.path == "/api/original":
+                f = original(q["id"][0])
+                if not f:
+                    raise KeyError(q["id"][0])
+                self._send(200, f.read_bytes(), "application/pdf")
+            elif u.path == "/api/loan-sources":
+                self._json(loan_sources())
+            elif u.path == "/api/loan-fixed":
+                self._json(loan_fixed())
+            elif u.path == "/api/loan-cases":
+                self._json(loan_cases())
             elif u.path == "/api/auth":
                 self._json(adc_status())
             elif u.path == "/api/auth/login":
                 self._json(login_state())
-            elif u.path in ("/structure.svg", "/structure-plan.svg"):
+            elif u.path in STRUCTURES:
                 with _draw_lock:
-                    self._send(200, (structure if u.path == "/structure.svg" else structure_plan).svg().encode("utf-8"), "image/svg+xml; charset=utf-8")
+                    self._send(200, STRUCTURES[u.path].svg().encode("utf-8"), "image/svg+xml; charset=utf-8")
             elif u.path == "/api/history":
-                self._json(history.read(q["id"][0]) if "id" in q else history.listing())
+                self._json({**(got := history.read(q["id"][0])), "인계": handoff.build(got["말"])} if "id" in q else history.listing())
+            elif u.path == "/api/virtual-customers":
+                self._json(bank().test_customers())
+            elif u.path == "/api/banks":
+                self._json({"default": task.banks()["default"], "checked": task.banks()["checked"], "banks": task.banks()["banks"]})
             elif u.path == "/api/config":
                 self._json({"models": judge_mod.models(), "gemini_api": gemini_api(), "price": PRICE,
                             "keys": {k: bool(os.environ.get(k)) for k in KEYS}})
@@ -390,24 +726,80 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": str(e)}, 500)
         if self.path == "/api/auth/cancel":
             return self._json(cancel_login())
-        if self.path != "/api/chat":
+        if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수를 0으로
+            attempts.clear()
+            return self._json({"ok": True})
+        if self.path not in ("/api/chat", "/api/verify"):
             return self._send(404, b"not found", "text/plain")
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         text = (body.get("text") or "").strip()
         sid = str(body.get("session") or "")
+        if self.path == "/api/verify":
+            try:
+                if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid):
+                    raise ValueError("상담 번호(session)가 잘못됨")
+                return self._json(verify(sid, body))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
         if not text or not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid):
             return self._json({"error": "메시지가 비었거나 상담 번호(session)가 잘못됨"}, 400)
         try:
-            self._json(chat(text, sid))
+            bank_id = str(body.get("bank") or "")
+            if bank_id and bank_id not in task.banks()["banks"]:
+                return self._json({"error": "모르는 은행입니다"}, 400)
+            if not body.get("stream"):
+                return self._json(chat(text, sid, bank_id))
+            self._stream(text, sid, bank_id)
         except Exception as e:  # 오류를 그대로 보여 준다(가짜 답을 만들지 않는다)
             msg = f"{type(e).__name__}: {e}"
             auth = is_auth_error(e)
             if auth:
                 msg = "Google Cloud 로그인이 만료됐습니다. 위의 'Google 로그인' 버튼으로 다시 로그인한 뒤 같은 말을 다시 보내 주세요.\n" + msg
-            self._json({"error": msg[:1500], "auth": auth}, 502)
+            if getattr(self, "streaming", False):
+                self._line({"error": msg[:1500], "auth": auth})
+            else:
+                self._json({"error": msg[:1500], "auth": auth}, 502)
+
+    def _line(self, obj) -> None:
+        self.wfile.write(json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8") + b"\n")
+        self.wfile.flush()
+
+    def _stream(self, text: str, sid: str, bank_id: str) -> None:
+        """한 줄에 하나씩: {"say": 문장} … {"done": 전체 결과}. 확인이 끝난 문장부터 보낸다."""
+        self.streaming, self.close_connection = True, True
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+        def emit(sentence: str) -> None:
+            try:
+                self._line({"say": sentence})
+            except OSError:   # 화면을 닫아도 답과 기록은 끝까지 만든다
+                pass
+        self._line({"done": chat(text, sid, bank_id, emit)})
 
     def log_message(self, fmt, *args) -> None:
         print(self.address_string(), fmt % args, flush=True)
+
+
+def warm_up() -> None:
+    """첫 질문이 느리지 않게 검색 자료, 로그인, 모델 연결을 미리 준비한다. 실패해도 상담 때 다시 연결한다."""
+    def connect() -> None:
+        try:
+            client(gemini_api()).models.count_tokens(model=judge_mod.models()["answer"]["model"], contents="준비")
+        except Exception as e:  # noqa: BLE001
+            print("미리 연결하지 못함:", type(e).__name__, flush=True)
+    threading.Thread(target=connect, daemon=True).start()
+    start = time.perf_counter()
+    for a in docs.SRC:
+        if docs.chunks(a):
+            docs.vectors(a)
+            docs.search(a, None, "준비")
+    print("사기 확인 단계 검사:", ", ".join(fraud_check.check()) or "문제 없음", flush=True)
+    print("고정 답 검사:", ", ".join(fixed.check()) or "문제 없음", flush=True)
+    print(f"문서 검색 준비 {time.perf_counter() - start:.1f}초", flush=True)
 
 
 def main() -> None:
@@ -419,6 +811,7 @@ def main() -> None:
     GEMINI_API_OVERRIDE = a.gemini_api
     missing = [k for k in KEYS if not os.environ.get(k)]
     print(f"http://127.0.0.1:{a.port}  Gemini: {gemini_api()}" + (f"  (없는 환경 변수: {missing})" if missing else ""), flush=True)
+    threading.Thread(target=warm_up, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 
 

@@ -4,6 +4,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+import handoff
+
 DIR = Path(__file__).resolve().parents[2] / "data" / "rebuild" / "conversations"
 
 
@@ -32,5 +34,6 @@ def listing() -> list[dict]:
     for p in DIR.glob("*.jsonl"):
         t = read(p.stem)["말"]
         out.append({"id": p.stem, "시작": t[0]["시각"], "마지막": t[-1]["시각"], "첫말": t[0]["고객"], "말 수": len(t),
-                    "담당": t[-1]["상태"]["visited"], "긴급도": t[-1]["상태"]["urgency"], "비용": sum(x["비용"] or 0 for x in t)})
+                    "담당": t[-1]["상태"]["visited"], "긴급도": t[-1]["상태"]["urgency"], "비용": sum(x["비용"] or 0 for x in t),
+                    "상담원": any(handoff.why(x) for x in t)})
     return sorted(out, key=lambda x: x["마지막"], reverse=True)

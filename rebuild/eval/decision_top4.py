@@ -20,10 +20,11 @@ import argparse
 import json
 import os
 import time
-import urllib.error
-import urllib.request
 import sys
+from functools import lru_cache
 from pathlib import Path
+
+import httpx
 
 MODEL = "gemini-decision-2"
 MODELS = ["gemini-decision-2", "gemini-decision-1"]   # 2가 계속 429면 --model gemini-decision-1
@@ -37,6 +38,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import top4_kb  # noqa: E402  지식베이스(rebuild/kb/top4.yaml): 질문·선택지 설명·판단 기준
 
 _token = {"value": None, "until": 0.0}
+
+
+@lru_cache(maxsize=1)
+def http() -> httpx.Client:
+    """연결을 이어 쓴다. 부를 때마다 새로 연결하면 그만큼 늦어진다."""
+    return httpx.Client(timeout=30, limits=httpx.Limits(max_connections=32, keepalive_expiry=300))
 
 
 def access_token() -> str:
@@ -68,17 +75,17 @@ def send(body: dict, project: str | None = None, api: str | None = None, waits: 
             auth = {"Authorization": f"Bearer {access_token()}"}
         else:
             url, auth = DEV_ENDPOINT, {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
-        req = urllib.request.Request(url, data=data, method="POST", headers={**auth, "Content-Type": "application/json"})
         start = time.perf_counter()
         try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                return {"request": body, "response": json.loads(r.read().decode("utf-8")),
-                        "초": time.perf_counter() - start}
-        except urllib.error.HTTPError as e:
-            if e.code not in (429, 500, 502, 503, 504) or not wait:
-                raise RuntimeError(f"Decision API {e.code}: {e.read().decode('utf-8', 'replace')[:800]}") from None
-            print(e.code, wait, "초 뒤 다시", flush=True)
-            time.sleep(wait)
+            r = http().post(url, content=data, headers={**auth, "Content-Type": "application/json"})
+        except httpx.HTTPError as e:
+            raise RuntimeError(f"Decision API 연결 실패: {e!r}"[:300]) from None
+        if r.status_code == 200:
+            return {"request": body, "response": r.json(), "초": time.perf_counter() - start}
+        if r.status_code not in (429, 500, 502, 503, 504) or not wait:
+            raise RuntimeError(f"Decision API {r.status_code}: {r.text[:800]}")
+        print(r.status_code, wait, "초 뒤 다시", flush=True)
+        time.sleep(wait)
 
 
 def classify(text: str, project: str | None = None, model: str = MODEL, api: str | None = None, waits: tuple = WAITS) -> dict:

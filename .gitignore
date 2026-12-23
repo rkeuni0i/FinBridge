@@ -25,3 +25,6 @@ __pycache__/
 
 # 기관 홈페이지 본문 (docs/fraud_sources/fetch.py로 다시 받는다)
 /docs/fraud_sources/text/
+# 은행 문서 본문 (docs/loan_sources/fetch.py로 다시 받는다)
+/docs/loan_sources/text/
+/docs/loan_sources/files/
