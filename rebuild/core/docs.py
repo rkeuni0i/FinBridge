@@ -165,6 +165,20 @@ def source(doc_id: str) -> dict:
     raise KeyError(doc_id)
 
 
+SHORT = 25   # 이보다 짧은 말은 이어지는 말일 수 있어 앞말과 함께 찾는다
+NAMED = re.compile(r"(신용|마이너스|한도|비상금|전세|전월세|버팀목|주택\s*담보|부동산\s*담보|아파트\s*담보|집\s*담보|담보|보금자리|디딤돌|모기지|중도금|자동차)\s*(보증금\s*)?(자금\s*)?(대출|통장|론)|주담대|버팀목|보금자리론|디딤돌|모기지|전세\s*자금|전세(?=[은는이도]?요?\W*$)")
+EMPTY = re.compile(r"(그럼|그러면|그리고|아니\S*|네|예|저는|제가|혹시|대출|은|는|이|가|도|을|를|로|요|은요|는요|이요|도요|이에요|예요|이고요|입니다|인데요|이면요?|(은|는|도)?(요|얼마\S*|어때\S*|어떻게|어떤가요|돼요|되나요|되죠|있나요|있어요|없나요|없어요|해요|하나요|같아요|같나요|마찬가지\S*|똑같\S*|뭐예요|경우\S*))?")
+
+
+def alone(text: str) -> bool:
+    """앞말을 붙이지 않고 이 말만으로 찾아도 되는지. 짧아도 대출 종류와 물은 것이 함께 있으면 된다.
+    "서류는요?"(종류 없음)와 "전세대출은요?"(물은 것 없음)는 앞말이 있어야 뜻이 통한다."""
+    if len(text) >= SHORT:
+        return True
+    rest = NAMED.sub(" ", text)
+    return rest != text and any(not EMPTY.fullmatch(w) for w in re.findall(r"[가-힣a-zA-Z0-9]+", rest))
+
+
 def search(agent: str, bank: str | None, query: str, k: int = 8, how: str = "합침", skip: re.Pattern | None = None) -> list[dict]:
     """how: 뜻 | 단어 | 합침. bank가 None이면 거르지 않는다(비교 시험용). skip: 제목이 여기에 걸리는 문서는 뺀다."""
     idx = [i for i in scope(agent, bank) if not (skip and skip.search(chunks(agent)[i]["title"]))]

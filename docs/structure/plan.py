@@ -12,7 +12,7 @@ ON = "#e8effc"
 def svg() -> str:
     make.out.clear()
     text(60, 58, "FinBridge 은행 상담 에이전트: 본인 확인과 업무 처리", 32, INK, 700, "start")
-    text(60, 90, "조회 4가지와 이체 한도 낮추기를 직접 처리, 나머지는 은행 규칙대로 안내 (가상 데이터)", 18, SUB, 400, "start")
+    text(60, 90, "조회 5가지와 이체 한도 낮추기를 직접 처리, 나머지는 은행 규칙대로 안내 (가상 데이터)", 18, SUB, 400, "start")
 
     def zone(x, w, title, sub, color, fill):
         make.out.append(f'<rect x="{x}" y="215" width="{w}" height="955" rx="20" fill="{fill}" stroke="{color}" stroke-width="2" stroke-dasharray="4 6"/>')
@@ -29,7 +29,7 @@ def svg() -> str:
     text(1275, 200, "번호 (본인 확인용)", 19, BLUE, 700, "start")
 
     # AI
-    box(285, 300, 400, 78, "입력 보호", ["말 속에 섞인 번호를 가림"], fill=ON, size=23)
+    box(285, 300, 400, 78, "입력 보호", ["번호·비밀번호·이름·상세 주소를 가림"], fill=ON, size=23)
     line("M485 378 V407")
     box(185, 412, 600, 88, "상위 에이전트", ["담당 · 사기 의심 · 긴급도 · 상담원 요청 판단"], fill=ON)
     make.out.append(f'<path d="M485 500 V518 M167 518 H803" fill="none" stroke="{INK}" stroke-width="3"/>')
@@ -75,10 +75,10 @@ def svg() -> str:
     make.out.append(f'<path d="M1470 721 H1520 M1470 868 H1520" fill="none" stroke="{RED}" stroke-width="3"/>')
     line("M1520 721 V1200", RED)
     text(1506, 1192, "확인 실패 · 사기 의심", 17, RED, 700, "end")
-    box(80, 1205, 1440, 62, "상담원(사람) 연결", stroke=INK, fill=ON, size=23)
+    box(80, 1205, 1440, 62, "상담원 페이지로 넘김: 상담원이 받아 채팅으로 답장", stroke=INK, fill=ON, size=23)
     box(80, 1285, 1440, 58, "대화 상태와 기록: 가린 대화 · 담당 · 본인 확인 여부 · 처리 결과 (번호 원문은 저장하지 않음)", stroke=INK, fill="#fff4d6", size=20)
 
-    for x, c, f, s in ((80, BLUE, ON, "동작 (지식베이스 답변은 사기·대출만, 상담원에게는 인계 내용까지, 실제 전화 연결은 아직)"),):
+    for x, c, f, s in ((80, BLUE, ON, "동작 (지식베이스 답변은 사기·대출만, 상담원 상담은 채팅으로, 전화 연결은 아직)"),):
         make.out.append(f'<rect x="{x}" y="1362" width="34" height="20" rx="5" fill="{f}" stroke="{c}" stroke-width="2.5"/>')
         text(x + 44, 1379, s, 18, INK, 400, "start")
     return make.wrap(W, H)

@@ -26,7 +26,8 @@ def desk(monkeypatch, tmp_path):
         monkeypatch.setattr(live, name, value)
     for name in ("_sessions", "_locks", "_works", "_details", "_assist"):
         monkeypatch.setattr(agent, name, {})
-    monkeypatch.setattr(assist, "build", lambda turns, bank, name=None: {"추천": [], "자료": [], "문의": assist.question(turns)})
+    monkeypatch.setattr(assist, "build", lambda turns, bank, name=None, agent=None: {"추천": [], "자료": [], "문의": assist.question(turns), "업무": name, "담당": agent})
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": None, "사기": False})
     return agent
 
 
@@ -132,6 +133,79 @@ def test_customer_error_does_not_show_the_cause(desk, url, monkeypatch):
     monkeypatch.setattr(agent, "chat", broken)
     code, d = post(url, "/api/chat", text="안녕하세요")
     assert d == {"error": agent.SORRY}
+
+
+# ---------------------------------------------------------------- 상담원 상담 중 다른 문의 → AI에게 맡기기
+def asks(desk, monkeypatch, text, name=None, cat="일반", fraud=False):
+    """상담원이 받은 상담에서 고객이 말했고 추천 준비까지 끝난 것처럼 한다."""
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": cat, "업무": name, "사기": fraud})
+    desk.to_staff(SID, text)
+    wait([agent._assist[SID][1]])
+    return desk.desk_talk(SID)["도움"]
+
+
+def test_staff_hands_new_request_to_ai(desk, monkeypatch):
+    turn("까닭")
+    desk.staff_accept(SID)
+    help_ = asks(desk, monkeypatch, "이체 한도가 얼마예요?", "limit_check")
+    assert help_["맡기기"]["이름"] == "이체 한도 확인" and help_["담당"] == "일반" and help_["업무"] == "limit_check"
+    desk.staff_reply(SID, "AI 상담으로 이어 드리겠습니다.")   # 답장한 뒤에도 맡길 수 있다
+    desk.staff_to_ai(SID)
+    assert live.status(SID) == "AI"
+    end, ai = [x for _, x in live.customer_news(SID, 0)][-2:]
+    assert end == {"kind": "end", "맡김": "이체 한도 확인"} and ai["kind"] == "ai"
+    assert ai["업무"] == {"업무": "이체 한도 확인", "입력창": "정보"} and "본인 확인" in ai["reply"]
+    last, (state, work, _) = desk.history.read(SID)["말"][-1], desk.session(SID)
+    assert last["고객"] == "(상담원이 AI에게 맡김: 이체 한도 확인)" and last["처리한 일"] is None
+    assert state.current == "일반" and work.task == "limit_check"
+    with pytest.raises(ValueError):   # 두 번 누름
+        desk.staff_to_ai(SID)
+
+
+@pytest.mark.parametrize("text, name, cat, fraud", [("한도 늘리고 싶어요", "limit_raise", "일반", False), ("검찰이 돈을 옮기래요", None, "사기", True), ("서류는요?", None, None, False)])
+def test_staff_keeps_what_ai_cannot_do(desk, monkeypatch, text, name, cat, fraud):
+    turn("까닭")
+    desk.staff_accept(SID)
+    help_ = asks(desk, monkeypatch, text, name, cat, fraud)
+    assert help_["맡기기"] is None and help_["사기"] is fraud and help_["새 업무"] == ("이체 한도 올리기" if name else None)
+    with pytest.raises(ValueError):
+        desk.staff_to_ai(SID)
+    assert live.status(SID) == "상담원"
+
+
+def test_no_handing_over_after_fraud_or_a_newer_message(desk, monkeypatch):
+    turn("까닭")
+    desk.staff_accept(SID)
+    asks(desk, monkeypatch, "잔액 알려 주세요", "balance")
+    old = agent._assist[SID]
+    asks(desk, monkeypatch, "아니다 됐어요", None, None)
+    agent._assist[SID] = old   # 앞 문의의 버튼이 화면에 남아 있었다
+    with pytest.raises(ValueError):
+        desk.staff_to_ai(SID)
+    desk.session(SID)[0].visited.append("사기")
+    assert asks(desk, monkeypatch, "잔액 알려 주세요", "balance")["맡기기"] is None
+
+
+def test_message_after_staff_finished_goes_to_ai(desk):
+    turn("까닭")
+    assert desk.to_staff(SID, "여보세요") is None
+
+
+def test_look_reads_new_request(monkeypatch):
+    def answers(category, new, fraud=0.0):
+        def a(k, p):
+            return {"choice": k, "probabilities": {k: p}, "confidence": p}
+        return {"answers": {"category": a(category, 1.0), "relation": a("new", new), "fraud": a("suspected", fraud), "human": a("asks", 0.0), "advice": a("asks", 0.0), "urgency": a(next(x["id"] for x in agent.turn.urgency_cfg()["levels"]), 1.0)}}
+    ids = {v: k for k, v in agent.top4_kb.name_of().items()}
+    before = [{"고객": "대출이 왜 거절됐어요?", "상담": "AI 답", "상태": {k: v for k, v in agent.turn.State(current="대출").to_dict().items() if k != "history"}}]
+    real = agent.look
+    monkeypatch.setattr(agent.task, "judge", lambda text, history, category: {"업무": "limit_check" if category == "일반" else "none"})
+    for judged, want in ((answers(ids["일반"], 0.9), {"담당": "일반", "업무": "limit_check", "사기": False}),
+                         (answers(ids["대출"], 0.1), {"담당": None, "업무": None, "사기": False}),
+                         (answers(ids["일반"], 0.9, 0.9), {"담당": "사기", "업무": None, "사기": True}),
+                         ({"answers": None}, {"담당": None, "업무": None, "사기": False})):
+        monkeypatch.setattr(agent.turn, "judge", lambda state, text, j=judged: j)
+        assert real(before, "이체 한도가 얼마예요?") == want
 
 
 @pytest.mark.parametrize("path", ["/", "/staff", "/api/history", "/api/staff/list", "/api/live?id=" + SID])

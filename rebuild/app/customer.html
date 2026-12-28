@@ -45,7 +45,8 @@ function listen() {
     const x = JSON.parse(e.data);
     if (x.kind === "join") { human = true; waiting = false; showVerify(null); addMsg("sys", "상담원이 들어왔습니다. 이제 상담원이 답해 드립니다."); }
     if (x.kind === "msg") addMsg("bot staffmsg", `<span class="who">${ic("headset", "s")}상담원</span>${esc(x.text)}`).style.cursor = "default";
-    if (x.kind === "end") { human = false; addMsg("sys", "상담원 상담이 끝났습니다. 더 궁금한 것은 AI 상담이 도와드립니다."); }
+    if (x.kind === "end") { human = false; addMsg("sys", x["맡김"] ? `상담원 상담이 끝났습니다. ${esc(x["맡김"])} 문의는 AI 상담이 이어서 도와드립니다.` : "상담원 상담이 끝났습니다. 더 궁금한 것은 AI 상담이 도와드립니다."); }
+    if (x.kind === "ai") { show(x); showVerify(x["업무"]); }
   };
 }
 function queue(d) {   // 상담원에게 넘어갔다는 말은 한 번만 보여 준다

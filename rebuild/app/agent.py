@@ -81,11 +81,9 @@ import history  # noqa: E402
 import judge as judge_mod  # noqa: E402
 import make as structure  # noqa: E402  docs/structure/make.py
 import detail as structure_detail  # noqa: E402  docs/structure/detail.py
-import plan as structure_plan  # noqa: E402  docs/structure/plan.py
 import data_map as structure_data  # noqa: E402  docs/structure/data_map.py
-import plan_change as structure_change  # noqa: E402  docs/structure/plan_change.py (검토용 제안)
 
-STRUCTURES = {"/structure.svg": structure, "/structure-detail.svg": structure_detail, "/structure-plan.svg": structure_plan, "/structure-data.svg": structure_data, "/structure-change.svg": structure_change}
+STRUCTURES = {"/structure.svg": structure, "/structure-detail.svg": structure_detail, "/structure-data.svg": structure_data}
 import run_top4  # noqa: E402
 import task  # noqa: E402
 import top4_kb  # noqa: E402
@@ -339,6 +337,7 @@ def answer_prompt(name: str, kb: dict, back_to: str | None = None) -> str:
              "- 아래 [사실]에 있는 내용만 말한다. 숫자·기간·전화번호·사이트 주소는 사실에 적힌 그대로 쓴다. 사실에 없는 내용은 지어내지 않는다.",
              *[f"- {r}" for r in kb["agent_rules"]],
              "- 고객이 물은 것에 맞는 사실이 없으면, 확인된 안내 자료가 없어 상담원에게 연결하겠다고 말한다.",
+             "- 고객을 부르거나 가리킬 때는 '고객'이라고 한다. 사실에 '손님'이라고 적혀 있어도 '고객'으로 바꿔 쓴다.",
              "- 가장 급한 조치부터 말하고 5문장 안으로 답한다.",
              f"- 고객은 {back_to} 상담 중에 사기 위험이나 예방 방법을 잠깐 물었다. 그 질문에만 답하고, 상담원 연결 이야기는 하지 않는다." if back_to else
              "- 쓴 사실이 속한 항목의 상담원 연결이 '즉시'면 마지막에 상담원에게 바로 연결하겠다고 말한다. '안내 후'면 상담원 연결을 원하는지 묻는다.",
@@ -372,7 +371,7 @@ def answer(name: str, text: str, talk_so_far: list[dict], back_to: str | None = 
             unknown.append(fid)
     handoffs = [u_["handoff"] for u_ in used]
     handoff = next((h for h in HANDOFF_ORDER if h in handoffs), None)
-    return {"모델": model, "답": data.get("answer", ""), "사실": used, "없는 사실 id": unknown, "상담원 연결": handoff,
+    return {"모델": model, "답": doc_answer.customer(data.get("answer", "")), "사실": used, "없는 사실 id": unknown, "상담원 연결": handoff,
             "초": sec, "입력": tin, "출력": tout, "비용": cost(model, tin, tout), "지식베이스 버전": kb["version"],
             "request": {"model": model, "api": g["api"], "system_instruction": system, "contents": contents}}
 
@@ -676,16 +675,49 @@ _assist: dict[str, tuple[int, object]] = {}   # 상담마다 (몇 번째 말까�
 _desk_lock = threading.Lock()
 
 
+def look(turns: list[dict], text: str) -> dict:
+    """상담원이 상담하는 동안 고객이 한 말의 용건. 담당을 바꾸지 않고 상담원에게 보여 주기만 한다. turns: 이 말 앞까지의 기록.
+    돌려주는 것: 담당(다른 용건일 때만), 업무(tasks.yaml의 이름), 사기 의심."""
+    state = turn.State(**turns[-1]["상태"]) if turns else turn.State()
+    state.history = [{"role": r, "text": t[r]} for t in turns for r in ("고객", "상담") if t[r]]
+    j = turn.judge(state, text)
+    if j["answers"] is None:
+        return {"담당": None, "업무": None, "사기": False}
+    d = turn.decide(state, j)
+    if d["reason"] == "사기 의심":
+        return {"담당": "사기", "업무": None, "사기": True}
+    cat = top4_kb.name_of()[j["answers"]["category"]["choice"]]
+    name = task.judge(text, state.history, category=cat)["업무"] if cat != "사기" else "none"
+    known = name in task.cfg()["tasks"]
+    return {"담당": cat if known else d["category"] if d["category"] != state.current else None, "업무": name if known else None, "사기": False}
+
+
+def prepare(turns: list[dict], bank_id: str, name: str | None) -> dict:
+    """상담원 화면의 추천 답변·자료. 상담원 상담 중에 한 말이면 새 용건인지 먼저 보고, AI가 직접 할 수 있는 업무면 '맡기기'를 붙인다."""
+    import assist
+    i = next((i for i in range(len(turns) - 1, -1, -1) if turns[i]["고객"]), None)
+    if i is None or turns[i].get("말한 이") != "고객":
+        return assist.build(turns, bank_id, name)
+    new = look(turns[:i], turns[i]["고객"])
+    name = new["업무"] or (None if new["담당"] else name)
+    out = {**assist.build(turns, bank_id, name, new["담당"]), "사기": new["사기"], "새 업무": None, "맡기기": None}
+    if new["업무"]:
+        info = task.info(name)
+        out["새 업무"] = info["name"]
+        if info.get("ready") and task.case(bank_id, name)["how"] == "전화" and not task.blocked(turn.State(**turns[-1]["상태"]), info["kind"] != "조회"):
+            out["맡기기"] = {"업무": name, "이름": info["name"], "말": i}
+    return out
+
+
 def start_assist(sid: str, turns: list[dict]) -> None:
     """추천 답변을 뒤에서 만든다. 고객의 답을 기다리게 하지 않는다."""
-    import assist
     work = session(sid)[1]
     last = max(_details.get(sid) or [-1])
     name = ((_details.get(sid, {}).get(last) or {}).get("업무 판단") or {}).get("업무")
     with _desk_lock:
         if _assist.get(sid, (0,))[0] >= len(turns):
             return
-        job = _pool.submit(assist.build, turns, work.bank or task.banks()["default"], name if name in task.cfg()["tasks"] else None)
+        job = _pool.submit(prepare, turns, work.bank or task.banks()["default"], name if name in task.cfg()["tasks"] else None)
         _assist[sid] = (len(turns), job)
     job.add_done_callback(lambda _: live.notify())
 
@@ -720,10 +752,12 @@ def note(state: turn.State, work: task.Work, customer: str, staff: str, masked: 
             "가린 정보": masked, "쓴 사실": [], "상태": {k: v for k, v in state.to_dict().items() if k != "history"}, "비용": 0, "연결 까닭": None, **seen(work.view()), "처리한 일": None}
 
 
-def to_staff(sid: str, raw: str) -> dict:
-    """상담원이 받은 상담에서 고객이 한 말. AI는 답하지 않고 가린 말을 상담원에게 전한다."""
+def to_staff(sid: str, raw: str) -> dict | None:
+    """상담원이 받은 상담에서 고객이 한 말. AI는 답하지 않고 가린 말을 상담원에게 전한다. 그사이 상담원 상담이 끝났으면 None."""
     state, work, lock = session(sid)
     with lock:
+        if live.status(sid) != "상담원":
+            return None
         text, masked = protect(raw)
         text = protect_next(next((h["text"] for h in reversed(state.history) if h["role"] == "고객"), ""), task.hide(work, text))
         state.history.append({"role": "고객", "text": text})
@@ -756,6 +790,33 @@ def staff_reply(sid: str, raw: str) -> dict:
         turn.add_reply(state, text)
         history.save(sid, note(state, work, "", text, masked))
     live.notify()
+    return {"ok": True}
+
+
+def staff_to_ai(sid: str) -> dict:
+    """상담원이 고객의 마지막 문의를 AI에게 맡긴다. 화면에 보여 준 업무를 그대로 시작하므로 모델을 다시 부르지 않는다."""
+    state, work, lock = session(sid)
+    with lock:
+        if live.status(sid) != "상담원":
+            raise ValueError("상담 중인 상담이 아닙니다")
+        turns = history.read(sid)["말"]
+        job = _assist.get(sid, (0, None))[1]
+        offer = job.result().get("맡기기") if job and job.done() and not job.exception() else None
+        if not offer or any(t["고객"] for t in turns[offer["말"] + 1:]):   # 그 뒤에 고객이 다른 말을 했다
+            raise ValueError("지금은 AI에게 맡길 수 있는 문의가 아닙니다")
+        done = task.start(work, state, offer["업무"], turns[offer["말"]]["고객"], bank())
+        if done.action != "업무":
+            raise ValueError(f"AI가 처리할 수 없어 맡기지 않았습니다. {done.why or done.reply}")
+        said, cat = f"(상담원이 AI에게 맡김: {offer['이름']})", task.info(offer["업무"]).get("cat", "일반")
+        state.history.append({"role": "고객", "text": said})
+        turn.add_reply(state, done.record)
+        if state.current != cat:
+            state.current = cat
+            state.visited.append(cat)
+        view = {k: v for k, v in state.to_dict().items() if k != "history"}
+        history.save(sid, {"고객": said, "상담": done.record, "담당": cat, "처리": done.action, "잠깐": False, "이유": "상담원이 AI에게 맡김", "긴급도": "일반", "가린 정보": {}, "쓴 사실": [f["id"] for f in done.facts],
+                           "상태": view, "비용": 0, "연결 까닭": None, **seen(work.view()), "처리한 일": done.safe if work.stage is None else None, "업무 이름": offer["이름"]})
+        live.finish(sid, offer["이름"], for_customer({"reply": done.reply, "화면": done.view, "근거": done.facts, "업무": work.view(), "sid": sid}))
     return {"ok": True}
 
 
@@ -1024,6 +1085,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("상담 번호가 잘못됨")
             if self.path == "/api/staff/accept":
                 return self._json(staff_accept(sid))
+            if self.path == "/api/staff/to-ai":
+                return self._json(staff_to_ai(sid))
             if self.path == "/api/staff/finish":
                 live.finish(sid)
                 return self._json({"ok": True})
@@ -1049,7 +1112,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수를 0으로
             attempts.clear()
             return self._json({"ok": True})
-        if self.path not in ("/api/chat", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish"):
+        if self.path not in ("/api/chat", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish", "/api/staff/to-ai"):
             return self._send(404, b"not found", "text/plain")
         size = self.headers.get("Content-Length") or "0"
         if not size.isdecimal() or int(size) > MAX_BODY:
@@ -1094,8 +1157,8 @@ class Handler(BaseHTTPRequestHandler):
             bank_id = str(body.get("bank") or "")
             if bank_id and bank_id not in task.banks()["banks"]:
                 return self._json({"error": "모르는 은행입니다"}, 400)
-            if live.status(sid) == "상담원":
-                return self._json({"done": to_staff(sid, text)})
+            if live.status(sid) == "상담원" and (told := to_staff(sid, text)):
+                return self._json({"done": told})
             self._stream(text, sid, bank_id)
         except Exception as e:  # 가짜 답을 만들지 않는다. 고객에게는 답하지 못했다고만 하고, 까닭은 서버 기록과 상담원 페이지에 남긴다
             print("답하지 못함:", f"{type(e).__name__}: {e}"[:1500], flush=True)

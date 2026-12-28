@@ -84,13 +84,17 @@ def tell(sid: str, text: str) -> None:
         _changed()
 
 
-def finish(sid: str) -> None:
+def finish(sid: str, handed: str | None = None, reply: dict | None = None) -> None:
+    """상담원이 마친다. handed: AI에게 맡긴 업무 이름, reply: 고객 페이지에 바로 보여 줄 AI의 답."""
     with _cond:
         r = _all().get(sid)
         if r is None or r["상태"] != "상담원":
             raise ValueError("상담 중인 상담이 아닙니다")
         r.update({"상태": "AI", "끝난 때": now()})
-        _box.setdefault(sid, []).append({"kind": "end"})
+        _box.setdefault(sid, []).append({"kind": "end", **({"맡김": handed} if handed else {})})
+        if reply:
+            _box[sid].append({"kind": "ai", **reply})
+            r["마지막"] = now()
         _changed()
 
 
