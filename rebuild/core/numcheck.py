@@ -49,6 +49,9 @@ def values(text: str) -> list[tuple[str, object, int, int]]:
         if int(m[2]) <= 12 and int(m[3]) <= 31:
             used[m.start():m.end()] = [True] * (m.end() - m.start())
             out += [(k, float(m[i]) + (2000 if k == "년" and len(m[i]) == 2 else 0), m.start(i), m.end(i)) for k, i in (("년", 1), ("월", 2), ("일", 3))]
+    for m in re.finditer(r"(?<!\d)(20\d\d)([01]\d)([0-3]\d)(?=\s*기준)", text):   # 20261222 기준
+        used[m.start():m.end()] = [True] * (m.end() - m.start())
+        out += [(k, float(m[i]), m.start(i), m.end(i)) for k, i in (("년", 1), ("월", 2), ("일", 3))]
     for m in re.finditer(r"(?<!\d)(20\d\d)\.\s?(\d{1,2})(?=월)", text):   # 2026.9월
         if not any(used[m.start():m.end()]):
             used[m.start():m.end() + 1] = [True] * (m.end() + 1 - m.start())

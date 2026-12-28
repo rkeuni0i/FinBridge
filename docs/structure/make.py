@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parents[1] / "rebuild" / "core"))
 import agent_kb  # noqa: E402
 import docs  # noqa: E402
 
-W, H = 1600, 1250
+W, H = 1600, 1290
 INK, SUB, BLUE, RED, GRAY, NEW = "#1c2330", "#5d6876", "#2b64d6", "#b3261e", "#9aa4b2", "#c2620a"
 out = []
 
@@ -48,13 +48,13 @@ def svg() -> str:
     text(60, 90, f"{date.today()} 기준", 18, SUB, 400, "start")
     box(690, 115, 220, 62, "고객 말", fill="#e8effc")
     line("M800 177 V213")
-    box(600, 218, 400, 82, "입력 보호", ["전화번호·카드번호 등을 가림"])
+    box(600, 218, 400, 82, "입력 보호", ["번호·비밀번호·이름·상세 주소를 가림"])
     line("M800 300 V336")
     box(520, 341, 560, 122, "상위 에이전트 (Decision 2)", ["담당 · 사기 의심 · 긴급도 · 새 용건 · 상담원 요청 판단", "이어지는 말은 담당 유지, 새 용건이면 담당 변경"], fill="#e8effc", size=26)
     line("M520 402 H385")
     box(80, 351, 300, 102, "되묻기", ["용건을 모를 때 한 번만"])
     line("M1080 402 H1215")
-    box(1220, 351, 300, 102, "상담원 인계", ["연결 까닭 · 남은 질문"])
+    box(1220, 351, 300, 102, "상담원에게 넘김", ["모든 담당에서 넘길 수 있음"], RED)
 
     xs = {"사기": 230, "대출": 610, "카드": 990, "일반": 1370}
     out.append(f'<path d="M800 463 V510 M230 510 H1370" fill="none" stroke="{INK}" stroke-width="3"/>')
@@ -63,7 +63,7 @@ def svg() -> str:
         on = s["준비됨"] or bool(files)
         c, fill = (BLUE, "#e8effc") if on else (GRAY, "#f6f7f9")
         line(f"M{x} 510 V551")
-        box(x - 150, 556, 300, 92, f"{n} 에이전트", {"사기": ["모르는 출금·대출은 확인 먼저"], "카드": ["분실·도난은 긴급"], "대출": ["고정 답 · 문서 답변 · 대출 조회"], "일반": ["조회·한도 낮추기 처리"]}[n], c, fill, not on)
+        box(x - 150, 556, 300, 92, f"{n} 에이전트", {"사기": ["모르는 출금·대출은 확인 먼저"], "카드": ["분실·도난은 긴급"], "대출": ["상품 카드 · 고정 답 · 문서 답변"], "일반": ["조회·한도 낮추기 처리"]}[n], c, fill, not on)
         line(f"M{x} 648 V748", c, not on)
         box(x - 150, 753, 300, 92, f"{n} 문서 검색 (RAG)" if files else f"{n} 지식베이스", [f"문서 {files}건 · 고른 은행과 공공기관" if files else f"항목 {s['항목']}개 · 사실 {s['사실']}개" if on else "아직 비어 있음"], c, fill, not on)
         line(f"M{x} 845 V881", c, not on)
@@ -76,14 +76,19 @@ def svg() -> str:
     text(800, 730, "사기 예방 질문은 사기가 잠깐 답하고 원래 담당으로 돌아감", 18, RED, 700)
 
     box(80, 1008, 1440, 62, "대화 상태와 기록 (모든 담당이 함께 씀): 담당 · 긴급도 · 앞 대화 · 지나온 담당", stroke=INK, fill="#fff4d6", size=21)
-    line("M800 1070 V1106")
-    box(80, 1111, 705, 82, "고객 화면", ["답과 근거 원문 · 빠른 메뉴 · 번호 전용 본인 확인창"], size=21)
-    box(815, 1111, 705, 82, "관리자 화면", ["판단 과정 · 상담 현황 · 상담원 인계 내용 · 지식 · 구조도"], size=21)
-    out.append(f'<rect x="80" y="1213" width="34" height="20" rx="5" fill="#e8effc" stroke="{BLUE}" stroke-width="2.5"/>')
-    text(124, 1230, "답변까지 동작", 18, INK, 400, "start")
-    out.append(f'<rect x="270" y="1213" width="34" height="20" rx="5" fill="#f6f7f9" stroke="{GRAY}" stroke-width="2.5" stroke-dasharray="6 4"/>')
-    text(314, 1230, "담당 판단은 동작, 지식베이스 준비 중", 18, INK, 400, "start")
-    text(1520, 1230, "아직 없음: 여러 질문 나눠 처리, GraphRAG 비교, 음성 상담", 18, SUB, 400, "end")
+    line("M330 1070 V1106")
+    line("M1270 1070 V1106")
+    box(80, 1111, 500, 108, "고객 페이지 (/)", ["답과 근거 · 상품 카드·버튼·수식 · 본인 확인창", "상담원이 받으면 이 창에서 이어서 대화"], size=21)
+    box(1020, 1111, 500, 108, "상담원 페이지 (/staff)", ["실시간 상담함 · 앞선 상담 정리 · 답장", "추천 답변 1~2개와 관련 자료 · 상담 현황 · 지식"], RED, size=21)
+    line("M580 1148 H1015", RED)
+    line("M1020 1184 H585", RED)
+    text(800, 1137, "고객 말 (상담 중에는 AI가 답하지 않음)", 18, RED, 700)
+    text(800, 1210, "상담원의 답장", 18, RED, 700)
+    out.append(f'<rect x="80" y="1246" width="34" height="20" rx="5" fill="#e8effc" stroke="{BLUE}" stroke-width="2.5"/>')
+    text(124, 1263, "답변까지 동작", 18, INK, 400, "start")
+    out.append(f'<rect x="270" y="1246" width="34" height="20" rx="5" fill="#f6f7f9" stroke="{GRAY}" stroke-width="2.5" stroke-dasharray="6 4"/>')
+    text(314, 1263, "담당 판단은 동작, 지식베이스 준비 중", 18, INK, 400, "start")
+    text(1520, 1263, "아직 없음: 여러 질문 나눠 처리, 음성 상담", 18, SUB, 400, "end")
 
     return wrap(W, H)
 

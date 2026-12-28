@@ -16,6 +16,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "eval"), str(ROOT / "bank"), str(ROOT / "core")]
+import a2ui  # noqa: E402
 import attempts  # noqa: E402
 import decision_top4  # noqa: E402
 import fixed  # noqa: E402
@@ -41,6 +42,7 @@ class Work:
     pending: tuple | None = None      # 비밀번호를 기다리는 (계좌번호, 이름, 생년월일)
     fails: int = 0
     unsure: int = 0                   # 사기 확인 단계에서 분명하지 않은 대답을 들은 횟수
+    ask: dict | None = None           # 대출 답에서 고객에게 물어본 것(받은 때, 종류, 상품). cases.py가 읽는다
     told: set = field(default_factory=set)   # 이 상담에서 이미 고정 답을 말한 대표 질문. 다시 물으면 문서에서 찾아 자세히 답한다
 
     def stop(self) -> None:
@@ -62,6 +64,7 @@ class Result:
     safe: str | None = None      # 모델과 기록에 남길 말. 없으면 reply에 개인정보가 없다는 뜻
     action: str = "업무"          # 업무 | 안내 | 상담원
     facts: list = field(default_factory=list)   # 정해진 문장의 근거로 보여 줄 사실
+    view: dict | None = None     # 화면에 보여 줄 조각(A2UI). 기록하지 않는다
     why: str | None = None       # 상담원에게 넘기는 까닭(상담원이 볼 말). 이름·번호·금액을 넣지 않는다
 
     @property
@@ -291,13 +294,14 @@ def verify(work: Work, state, bank, account: str = "", name: str = "", birth: st
         if work.fails >= MAX_FAILS:
             return human(work, "본인 확인을 마치지 못했습니다. 안전을 위해", "본인 확인을 마치지 못함")
         work.stage, work.pending = "정보", None
-        return Result("입력하신 정보가 확인되지 않습니다. 계좌번호부터 다시 입력해 주세요. 여러 번 틀리면 잠시 이용이 제한됩니다.")
+        return Result("입력하신 정보가 확인되지 않습니다. 계좌번호부터 다시 입력해 주세요. "
+                      f"{MAX_FAILS}번 틀리면 {attempts.LOCK_SECONDS // 60}분 동안 본인 확인을 하실 수 없습니다. 이 상담에서 {work.fails}번 틀리셨습니다.")
     attempts.clear(subject)
     work.customer, work.verified_until, work.pending = owner, time.time() + VERIFIED_SECONDS, None
     return _run(work, state, bank, "본인 확인을 마쳤습니다.")
 
 
-LOCKED = "본인 확인을 여러 번 틀려 지금은 직접 처리할 수 없습니다."
+LOCKED = f"본인 확인을 {MAX_FAILS}번 틀려 {attempts.LOCK_SECONDS // 60}분 동안 직접 처리해 드릴 수 없습니다."
 
 
 def digits(s: str) -> str:
@@ -466,6 +470,13 @@ def loan_name(x: dict) -> str:
     return f"{d.year}년 {d.month}월 {d.day}일에 {won(x['amount'])}을 받으신 대출"
 
 
+def ask_loan(work: Work, loans: list[dict], head: str) -> Result:
+    """여러 건이면 받은 날과 금액을 읽어 주고 고르게 한다. 화면에서는 버튼으로도 고른다."""
+    work.stage, v = "대출", a2ui.View()
+    return Result(f"{head} 대출이 {len(loans)}건 있습니다.\n" + "\n".join(f"{i}번, {loan_name(x)}" for i, x in enumerate(loans, 1)) + "\n몇 번 대출을 확인해 드릴까요?",
+                  safe="본인 확인을 마치고 어느 대출을 확인할지 물음", view=v.done(v.column(*[v.button(f"{i}번 {x['product']}", "loan", n=i) for i, x in enumerate(loans, 1)])))
+
+
 def _loan(work: Work, bank, head: str, now: datetime | None = None) -> Result:
     loans, now = bank.loans(work.customer), now or datetime.now()
     if not loans:
@@ -475,9 +486,7 @@ def _loan(work: Work, bank, head: str, now: datetime | None = None) -> Result:
     if len(loans) == 1:
         work.account = 0
     if work.account is None:
-        work.stage = "대출"
-        return Result(f"{head} 대출이 {len(loans)}건 있습니다.\n" + "\n".join(f"{i}번, {loan_name(x)}" for i, x in enumerate(loans, 1)) + "\n몇 번 대출을 확인해 드릴까요?",
-                      safe="본인 확인을 마치고 어느 대출을 확인할지 물음")
+        return ask_loan(work, loans, head)
     items, c = work.hint.get("items"), case(work.bank, "loan_check")
     if not items and len(c["items"]) > 1:
         work.stage = "항목"

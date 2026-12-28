@@ -20,6 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "rebuild" / "core"), str(ROOT / "rebuild" / "eval")]
 import docs  # noqa: E402
+import cases  # noqa: E402
 import fixed  # noqa: E402
 import judge as judge_mod  # noqa: E402
 import decision_top4  # noqa: E402
@@ -46,7 +47,7 @@ def prompt(agent: str, bank: str, got: list[dict]) -> str:
         f"당신은 {name} 콜센터의 {agent} 상담 에이전트다. 전화 상담원처럼 존댓말로 짧고 분명하게 답한다.", "",
         "지켜야 할 것:",
         f"- 아래 [자료]에 있는 내용만 말한다. 자료는 {name}과 같은 금융그룹의 카드사, 공공기관이 공개한 문서의 조각이다. 자료에 없는 내용은 지어내지 않는다.",
-        "- 금리·수수료율·기간·금액·전화번호는 자료에 적힌 그대로 쓴다. 상품마다 다르면 어느 상품의 내용인지 함께 말한다.",
+        "- 금리·수수료율·기간·금액·전화번호는 자료에 적힌 그대로 쓴다. 상품마다 다르면 어느 상품의 내용인지 함께 말한다. 금리 자료에 기준일(예: 20261222 기준)이 적혀 있으면 '2026년 12월 22일 기준'처럼 날짜로 풀어 함께 말한다.",
         "- 조건이나 기간은 그 자료가 다루는 대출의 것이다. 자료 제목의 대출 종류나 상품 이름을 문장에 밝히고, 한 상품의 조건을 모든 대출에 적용되는 것처럼 말하지 않는다. 자료마다 기간이 다르면 종류별로 나눠 말한다(예: 신용대출은 …, 주택담보대출은 …).",
         "- 수수료율·이자율·한도가 얼마인지 물으면 자료에 있는 값을 먼저 말한다. 대출 종류나 받은 시기에 따라 다르면 지금 적용되는(가장 최근) 값을 종류별로 말하고, 그 전에 받은 대출은 다를 수 있다고 말한다. 고객이 종류를 말했으면 그 종류의 값만 말한다. 가계인지 기업인지 말하지 않으면 가계 기준으로 말하고 가계 기준이라고 밝힌다.",
         f"- 공공기관 자료에 나온 여러 금융회사의 평균 수치는 {name}의 값이 아니므로 말하지 않는다.",
@@ -166,8 +167,9 @@ REST = "나머지는 정확한 안내를 위해 상담원에게 연결해 드리
 
 
 def fact(agent: str, c: dict) -> dict:
+    law = c["id"].startswith("law:")
     return {"id": c["id"], "entry": c["id"], "title": c["title"], "handoff": "없음", "from": agent, "say": c["title"], "page": c.get("page"),
-            "source": "doc:" + c["id"].rsplit(".", 1)[0], "quote": c["text"], "label": f"{c['title']} (공개 문서)" + (f" {c['page']}쪽" if c.get("page") else "")}
+            "source": c["id"] if law else "doc:" + c["id"].rsplit(".", 1)[0], "quote": c["text"], "label": f"{c['title']} ({'법' if law else '공개 문서'})" + (f" {c['page']}쪽" if c.get("page") else "")}
 
 
 def reply(agent: str, bank: str, text: str, history: list[dict], on_say=None) -> dict:
@@ -192,9 +194,19 @@ def fixed_reply(bank: str, topic: str, on_say=None) -> dict | None:
     got = fixed.answer(bank, topic)
     if not got:
         return None
-    for x in got if on_say else []:
+    calc = cases.formula_only(bank) if any(x["식"] for x in got) or topic == "prepay" else None
+    spoken = [x for x in got if not (calc and x["식"])]   # 계산 방법은 읽지 않고 화면에 수식으로 보여 준다
+    for x in spoken if on_say else []:
         on_say(x["문장"])
     used = {c["id"]: c for x in got for c in x["근거"]}
-    return {"모델": "고정 답 (AI가 쓰지 않음)", "초": 0.0, "첫 문장": 0.0, "입력": 0, "출력": 0, "비용": 0.0, "request": None, "답": " ".join(x["문장"] for x in got),
-            "사실": [fact(fixed.AGENT, c) for c in used.values()], "없는 사실 id": [], "상담원 연결": "없음", "지식베이스 버전": fixed.cfg()["version"],
+    return {"모델": "고정 답 (AI가 쓰지 않음)", "초": 0.0, "첫 문장": 0.0, "입력": 0, "출력": 0, "비용": 0.0, "request": None, "답": " ".join(x["문장"] for x in spoken), "화면": calc and calc.view, "기록": " ".join([*(x["문장"] for x in spoken), *([calc.record] if calc else [])]),
+            "사실": [fact(fixed.AGENT, c) for c in {**used, **{c["id"]: c for c in (calc.facts if calc else [])}}.values()], "없는 사실 id": [], "상담원 연결": "없음", "지식베이스 버전": fixed.cfg()["version"],
             "문장": [], "고정": fixed.cfg()["topics"][topic]["name"]}
+
+
+def case_reply(c: "cases.Case", on_say=None) -> dict:
+    """조건에 맞춰 상품표에서 만든 답(core/cases.py). reply()와 같은 모양이고 모델은 부르지 않는다."""
+    if on_say:
+        on_say(c.reply)
+    return {"모델": "상품표와 규칙 (AI가 쓰지 않음)", "초": 0.0, "첫 문장": 0.0, "입력": 0, "출력": 0, "비용": 0.0, "request": None, "답": c.reply, "화면": c.view, "기록": c.record or c.reply,
+            "사실": [fact(fixed.AGENT, x) for x in c.facts], "없는 사실 id": [], "상담원 연결": "없음", "지식베이스 버전": cases.cfg()["version"], "문장": [], "고정": c.name, "표": True}

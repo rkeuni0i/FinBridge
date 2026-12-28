@@ -94,3 +94,23 @@
 - {id: im_p3863, bank: im, title: "아낌e보금자리론", url: "https://www.imbank.co.kr/com_ebz_fpm_main.act?mnu_cd=fnm_fnl_sub1_1", code: "20283863000001002"}
 - {id: nh_p679, bank: nonghyup, title: "버팀목전세자금대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000679&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
 - {id: nh_p660, bank: nonghyup, title: "내집마련 디딤돌 대출", url: "https://smartmarket.nonghyup.com/servlet/BFLNW0100R.view?psnFncWrsC=40000660&v_naacDsDtlc=1&listServiceId=BFLNW0008R&currentPage=1", cut: ["상품설명 금리조회", "서식자료 다운로드"]}
+- {id: hana_fee2026, bank: hana, title: "2026년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0013909", year: 2026, cut: ["기준 연도", null]}
+- {id: shinhan_fee2026, bank: shinhan, title: "2026년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0011625", year: 2026, cut: ["기준 연도", null]}
+- {id: nh_fee2026, bank: nonghyup, title: "2026년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0013175", year: 2026, cut: ["기준 연도", null]}
+- {id: hana_fee2025, bank: hana, title: "2025년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0013909", year: 2025, cut: ["기준 연도", null]}
+- {id: shinhan_fee2025, bank: shinhan, title: "2025년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0011625", year: 2025, cut: ["기준 연도", null]}
+- {id: nh_fee2025, bank: nonghyup, title: "2025년 중도상환수수료율 공시 (은행연합회)", url: "https://portal.kfb.or.kr/compare/commission_loan_search.php", kfb: "0013175", year: 2025, cut: ["기준 연도", null]}
+- {id: fsc_fee2501, bank: 공통, title: "2025년 1월 13일 중도상환수수료 개편 보도자료 (금융위원회)", url: "https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=83833&fileTy=ATTACH&fileNo=1"}
+- {id: shinhan_worker, bank: shinhan, title: "쏠편한 직장인대출", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_workers, bank: shinhan, title: "쏠편한 직장인대출S", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_hope, bank: shinhan, title: "쏠편한 새희망홀씨 대출", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_hope2, bank: shinhan, title: "신한 새희망홀씨Ⅱ", url: "https://bank.shinhan.com/index.jsp?cr=020304010000&pcd=611115900", browser: "2026-12-28"}
+- {id: shinhan_supersol, bank: shinhan, title: "슈퍼SOL중금리대출", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_mid, bank: shinhan, title: "신한 중금리 생활안정대출", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_pocket, bank: shinhan, title: "쏠편한 포켓론 (소액 새희망 홀씨)", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_global, bank: shinhan, title: "SOL 글로벌론", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_public, bank: shinhan, title: "공무원·교직원 신용대출", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_doctor, bank: shinhan, title: "신한 닥터론", url: "https://bank.shinhan.com/index.jsp#020304010000", browser: "2026-12-28"}
+- {id: shinhan_notice2601, bank: shinhan, title: "중도상환해약금률 변경 안내 (2026년 1월 1일)", url: "https://www.shinhan.com/comjsp/popup.jsp?language=ko&w2xPath=/hpe/customer/CS07/CS07651RP01.xml&w2xHome=/hpe/&w2xDocumentRoot=", browser: "2026-12-28"}
+- {id: shinhan_notice2509, bank: shinhan, title: "중도상환해약금률 변경 안내 (2025년 9월 30일)", url: "https://www.shinhan.com/comjsp/popup.jsp?language=ko&w2xPath=/hpe/customer/CS07/CS07651RP01.xml&w2xHome=/hpe/&w2xDocumentRoot=", browser: "2026-12-28"}
+- {id: shinhan_notice2501, bank: shinhan, title: "중도상환해약금률 변경 안내 (2025년 1월 13일)", url: "https://www.shinhan.com/comjsp/popup.jsp?language=ko&w2xPath=/hpe/customer/CS07/CS07651RP01.xml&w2xHome=/hpe/&w2xDocumentRoot=", browser: "2026-12-28"}

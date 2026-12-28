@@ -4,6 +4,7 @@
 """
 import hashlib
 import hmac
+import os
 import secrets
 import sqlite3
 import time
@@ -26,11 +27,14 @@ def _who(subject: str) -> str:
     file = DIR / "attempts.key"
     if not file.exists():
         DIR.mkdir(parents=True, exist_ok=True)
+        tmp = file.with_name(f"{file.name}.{secrets.token_hex(8)}")   # 다 쓴 뒤에 이름을 붙인다. 동시에 온 요청이 빈 키를 읽지 않게 한다
+        tmp.write_bytes(secrets.token_bytes(32))
         try:
-            with file.open("xb") as f:
-                f.write(secrets.token_bytes(32))
+            os.link(tmp, file)
         except FileExistsError:
             pass
+        finally:
+            tmp.unlink()
     return hmac.new(file.read_bytes(), subject.encode(), hashlib.sha256).hexdigest()
 
 

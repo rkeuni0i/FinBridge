@@ -60,7 +60,7 @@ class VirtualBank:
         """그 고객의 대출. 먼저 받은 것부터."""
         today = today or date.today()
         c = next(c for c in self.customers if c["id"] == customer_id)
-        out = [{**{k: x[k] for k in ("product", "amount", "balance", "rate")}, "opened": date.fromisoformat(x["opened"]), "maturity": date.fromisoformat(x["maturity"]),
+        out = [{**{k: x[k] for k in ("product", "kind", "amount", "balance", "rate")}, "opened": date.fromisoformat(x["opened"]), "maturity": date.fromisoformat(x["maturity"]),
                 "next": {**x["next"], "date": today + timedelta(days=x["next"]["due_in"])},
                 "transactions": [{**t, "date": today - timedelta(days=t["days_ago"])} for t in x["transactions"]]} for x in c.get("loans", [])]
         return sorted(out, key=lambda x: x["opened"])

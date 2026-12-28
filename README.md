@@ -19,7 +19,7 @@
 | 본인 확인과 조회(입금자, 잔액, 거래내역, 이체 한도, 대출) ([구조도](docs/structure/구조도_제안.png), [기획안](docs/task_plan.md)) | 동작 (가상 데이터) |
 | 이체 한도 낮추기 (올리기는 영업점·앱 안내) | 동작 (가상 데이터) |
 | 은행 6곳의 전화 업무 안내 ([업무표](docs/bank_phone_tasks.md)) | 동작 (공식 안내에서 확인한 것만) |
-| 상담원 인계 (연결 까닭, 남은 질문, 안내한 내용을 관리자 화면에 표시) | 동작 (실제 전화 연결은 없음) |
+| 상담원 상담 (고객 페이지에서 넘어온 상담을 상담원 페이지에서 받아 채팅으로 답장, 앞선 상담 정리·추천 답변·관련 자료 표시) | 동작 (전화 연결과 상담원 로그인은 없음) |
 | 보험·증권 연결 | 계획 ([할 일](docs/todo.md)) |
 | 전화 상담(speech to speech) | 구현 전 |
 
@@ -29,11 +29,14 @@
 
 [uv](https://docs.astral.sh/uv/)가 필요하다. 환경 변수 `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`와 Google Cloud 로그인을 쓴다.
 
+파이썬 3.11 이상을 권한다. 3.10에서도 돌지만 `filelock`과 `transformers`의 보안 수정판이 3.11부터 나온다.
+
 ```powershell
-uv sync
+uv sync --python 3.12
 uv run python docs/fraud_sources/fetch.py   # 공식 자료 본문 받기 (저장소에 없음, 근거 검사에 필요)
 uv run python docs/loan_sources/fetch.py    # 은행 대출 문서 받기 (저장소에 없음, 대출 답변에 필요)
-uv run python rebuild/app/agent.py          # 시험 화면 http://127.0.0.1:8766
+uv run python rebuild/core/names.py         # 이름 가리기 모델 받기 (저장소에 없음, 14.7MB)
+uv run python rebuild/app/agent.py          # 고객 페이지 http://127.0.0.1:8766, 상담원 페이지 http://127.0.0.1:8766/staff
 uv run python rebuild/core/agent_kb.py      # 담당별 지식베이스 검사
 uv run python rebuild/core/fraud_check.py   # 사기 확인 단계의 문장과 근거 검사
 uv run python rebuild/core/fixed.py         # 대출 고정 답의 근거 검사
@@ -41,16 +44,23 @@ uv run python docs/structure/make.py        # 구조도 다시 그리기
 uv run pytest
 ```
 
+## 보안
+
+- **시연용이다. 이 PC 밖으로 열지 않는다.** 서버는 127.0.0.1에만 열리고 다른 주소로 온 요청은 거절한다. 상담원 로그인이 없어, 이 서버에 닿을 수 있는 사람은 누구나 상담 기록을 볼 수 있다.
+- 키는 환경 변수로만 읽는다. 저장소에는 키, 상담 기록, 모델 파일이 없다.
+- 고객 말은 번호·이름·상세 주소를 가린 뒤에 AI 모델과 기록으로 간다. 성 없이 말한 이름처럼 놓치는 경우가 있다.
+- `rebuild/bank/virtual_bank.yaml`의 고객·계좌·비밀번호는 모두 지어낸 값이다.
+
 ## 구조
 
 | 경로 | 내용 |
 | --- | --- |
-| `rebuild/app/` | 시험 화면과 서버 |
-| `rebuild/core/` | 입력 보호, 상위 판단, 담당별 지식베이스 읽기, 대화 기록 |
+| `rebuild/app/` | 서버, 고객 페이지(`customer.html`), 상담원 페이지(`staff.html`), 상담원 추천 답변(`assist.py`) |
+| `rebuild/core/` | 입력 보호, 상위 판단, 담당별 지식베이스 읽기, 대화 기록, 실시간 상담함(`live.py`) |
 | `rebuild/kb/` | 판단 기준과 담당별 지식베이스 |
 | `rebuild/bank/` | 가상 은행 자료 (모두 만들어 낸 값) |
 | `rebuild/eval/` | 모델 호출과 성능 재기 |
-| `src/finbridge/security/pii.py` | 개인정보 가림 |
+| `src/finbridge/security/pii.py` | 개인정보 가림 규칙. 규칙이 놓친 이름은 `rebuild/core/names.py`가 찾는다 |
 | `docs/fraud_sources/`, `docs/laws/` | 지식베이스의 근거 자료 목록과 법령 조문 |
 | `tests/` | 자동 시험 |
 

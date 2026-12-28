@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinBridge 상담</title>
+<link rel="stylesheet" href="/common.css">
+</head>
+<body class="customer">
+<main>
+    <div id="chat">
+      <div class="card" id="chatbox">
+        <div class="appbar"><div class="line"><svg class="ic" aria-hidden="true"><use href="#i-bank"/></svg><select id="bank" aria-label="은행"></select><button class="iconbtn" id="reset"><svg class="ic s" aria-hidden="true"><use href="#i-plus"/></svg>새 상담</button></div>
+          <div id="bankNote"></div></div>
+        <div id="log" aria-live="polite"></div>
+        <div id="verify"></div>
+        <details class="examples" id="tests" hidden><summary>시험 문장 (Claude가 쓴 문장)</summary><div class="list" id="examples"></div></details>
+        <div id="inputrow">
+          <textarea id="text" rows="1" maxlength="1000" placeholder="궁금한 것을 입력하세요" aria-label="고객이 할 말"></textarea>
+          <button class="primary" id="send" aria-label="보내기" title="보내기"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </div>
+        <p id="notice"><svg class="ic s" aria-hidden="true"><use href="#i-lock"/></svg>본인 확인 창 외에는 이름, 전화번호, 계좌번호, 비밀번호 같은 개인정보를 적지 마세요.</p>
+      </div>
+    </div>
+</main>
+<script src="/common.js"></script>
+<script>
+const EXAMPLES = ["어제 들어온 50만 원 누가 보낸 거예요?", "이체 한도 300만 원으로 낮춰 주세요", "이체 한도 올려 주세요", "잔액 좀 알려 주세요", "여보세요", "대출 만기 연장하려면 뭘 준비해야 하나요?", "중도상환수수료가 얼마예요?", "제 대출 잔액이 얼마 남았어요?", "모르는 돈이 제 통장에서 빠져나갔어요", "제가 신청한 적 없는 돈을 빌렸다고 문자가 왔어요", "그건 언제까지 내면 돼요?", "혹시 보이스피싱 예방하려면 뭘 해 두면 좋아요?", "그럼 대출 연장은 앱으로도 되나요?", "그리고 카드를 잃어버렸어요",
+  "근데 아까 검사라는 사람이 전화해서 안전계좌로 돈을 옮기래요", "제 번호는 010-1234-5678이에요", "상담원 바꿔 주세요"];
+const QUICK = [["wallet", "잔액 조회", "잔액 좀 알려 주세요"], ["receipt", "거래내역", "거래내역 보여 주세요"], ["search", "입금자 확인", "어제 들어온 50만 원 누가 보낸 거예요?"], ["gauge", "이체 한도", "이체 한도가 얼마예요?"],
+  ["bank", "내 대출", "제 대출 잔액이 얼마 남았어요?"], ["percent", "대출 안내", "중도상환수수료가 얼마예요?"], ["shield", "금융사기", "보이스피싱을 당한 것 같아요"], ["headset", "상담원", "상담원 바꿔 주세요"]];
+const newSession = () => crypto.randomUUID();
+let session = newSession(), human = false, waiting = false, stream = null;
+function hello() {
+  $("#log").innerHTML = `<div class="hello"><b class="big">무엇을 도와드릴까요?</b><span class="muted">아래에서 고르거나 직접 입력해 주세요.</span>
+    <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}" title="${esc(q[2])}"><span class="dot">${ic(q[0])}</span>${q[1]}</button>`).join("")}</div></div>`;
+  $("#log").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { if (!$("#send").disabled) send(QUICK[b.dataset.q][2]); });
+}
+// 상담원이 들어오면 이 연결로 상담원의 말이 바로 온다
+function listen() {
+  if (stream) return;
+  const sid = session; stream = new EventSource("/api/live?id=" + sid);
+  stream.onmessage = e => {
+    if (sid !== session) return;
+    const x = JSON.parse(e.data);
+    if (x.kind === "join") { human = true; waiting = false; showVerify(null); addMsg("sys", "상담원이 들어왔습니다. 이제 상담원이 답해 드립니다."); }
+    if (x.kind === "msg") addMsg("bot staffmsg", `<span class="who">${ic("headset", "s")}상담원</span>${esc(x.text)}`).style.cursor = "default";
+    if (x.kind === "end") { human = false; addMsg("sys", "상담원 상담이 끝났습니다. 더 궁금한 것은 AI 상담이 도와드립니다."); }
+  };
+}
+function queue(d) {   // 상담원에게 넘어갔다는 말은 한 번만 보여 준다
+  if (d["상담원 대기"] && !waiting && !human) { waiting = true; addMsg("sys", "상담원을 기다리고 있습니다. 상담원이 들어오면 이 창에서 바로 이어집니다."); }
+}
+// A2UI v1.0 createSurface를 그린다. 아는 컴포넌트만 그리고 글은 모두 textContent로 넣는다(HTML로 해석하지 않는다)
+function drawView(v) {
+  const s = v?.createSurface; if (!s) return;
+  const byId = Object.fromEntries(s.components.map(c => [c.id, c])), box = document.createElement("div"); box.className = "view";
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const make = {
+    Text: c => el("div", c.variant ?? "body", c.text),
+    Column: c => kids(el("div", "col"), c.children), Row: c => kids(el("div", "line"), c.children),
+    Card: c => kids(el("div", "vcard"), [c.child]), Divider: () => el("hr"),
+    Button: c => { const b = el("button", c.variant, byId[c.child]?.text); b.type = "button"; b.onclick = () => press(c.action?.event, b, box); return b; },
+    Table: c => {
+      const w = el("div", "vtable"), t = el("table", c.head.length ? "fit" : "fit plain"); if (c.title) w.append(el("b", "", c.title));
+      if (c.head.length) { const r = el("tr"); c.head.forEach(x => r.append(el("th", "", x))); t.append(r); }
+      c.rows.forEach(x => { const r = el("tr"); x.forEach(y => r.append(el("td", "", y))); t.append(r); }); w.append(t); return w; },
+    Formula: c => {
+      const w = el("div", "formula"), q = el("div", "eq"); q.append(el("span", "res", c.result), el("span", "", "="));
+      c.parts.forEach((p, i) => { if (i) q.append(el("span", "", c.op ?? "×"));
+        if (typeof p === "string") q.append(el("span", "", p)); else { const f = el("span", "frac"); f.append(el("span", "", p.top), el("span", "", p.bottom)); f.setAttribute("aria-label", `${p.top} 나누기 ${p.bottom}`); q.append(f); } });
+      w.append(q); if (c.note) w.append(el("div", "caption", c.note)); return w; }};
+  const node = id => { const c = byId[id]; return c && Object.hasOwn(make, c.component) ? make[c.component](c) : null; };
+  const kids = (e, ids) => { (ids ?? []).forEach(i => { const n = node(i); if (n) e.append(n); }); return e; };
+  const root = node("root"); if (!root) return;
+  box.append(root); $("#log").append(box); $("#log").scrollTop = $("#log").scrollHeight;
+}
+// 카드의 버튼. "say"는 고객 말로 보내고, 나머지는 정해진 자료에서 바로 답한다(모델을 부르지 않는다)
+async function press(event, button) {
+  if (!event || $("#send").disabled) return;
+  button.classList.add("picked");
+  if (event.name === "say") return send(event.context.text);
+  const sid = session; $("#send").disabled = true; listen();
+  try {
+    const d = await post("/api/pick", {session: sid, bank: $("#bank").value, name: event.name, context: event.context});
+    if (sid !== session) return;
+    if (d.error) { addMsg("err", esc(d.error)); return; }
+    addMsg("user", esc(d["고름"]));
+    show(d); showVerify(d["업무"]); queue(d);
+  } catch (e) { addMsg("err", "서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요."); }
+  finally { $("#send").disabled = false; }
+}
+function show(d) {
+  const m = addMsg("bot", esc(d.reply) + refs(d["근거"] ?? [], d["화면"])); m.style.cursor = "default";
+  drawView(d["화면"]); if (d["화면"]) m.scrollIntoView({block: "start"});
+}
+async function send(text) {
+  text = (text ?? $("#text").value).trim();
+  if (!text) return;
+  const sid = session; listen();
+  $("#text").value = ""; $("#send").disabled = true;
+  addMsg("user", esc(text));
+  const w = human ? null : addMsg("wait", "처리하는 중…");
+  try {
+    const r = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({text, session: sid, bank: $("#bank").value})});
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", d = null;
+    for (;;) {   // 확인이 끝난 문장부터 한 줄씩 온다
+      const {done, value} = await reader.read();
+      buf += dec.decode(value ?? new Uint8Array(), {stream: !done});
+      const lines = buf.split("\n"); buf = done ? "" : lines.pop();
+      for (const l of lines.filter(Boolean)) {
+        const x = JSON.parse(l);
+        if (x.say && sid === session && w) {
+          if (w.className !== "msg bot") { w.className = "msg bot"; w.textContent = ""; }
+          w.textContent += (w.textContent ? " " : "") + x.say; $("#log").scrollTop = $("#log").scrollHeight;
+        } else d = x.done ?? x;
+      }
+      if (done) break;
+    }
+    w?.remove();
+    if (sid !== session) return;   // 답을 기다리는 동안 새 상담을 시작했다
+    if (d.error) { addMsg("err", esc(d.error)); return; }
+    if (d["전달"]) return;   // 상담원에게 전했다. 답은 listen()으로 온다
+    showVerify(human ? null : d["업무"]); show(d); queue(d);
+  } catch (e) { w?.remove(); addMsg("err", "서버에 연결하지 못했습니다. 잠시 뒤 다시 보내 주세요."); }
+  finally { $("#send").disabled = false; $("#text").focus(); }
+}
+// ---------- 본인 확인: 대화창과 따로 보내고, 보낸 값은 화면에도 남기지 않는다
+let banks = null;
+fetch("/api/banks").then(r => r.json()).then(d => {
+  banks = d.banks;
+  $("#bank").innerHTML = Object.entries(banks).map(([k, b]) => `<option value="${k}" ${k === d.default ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+  const note = () => { $("#bankNote").textContent = `${d.checked}에 확인한 공식 안내 기준. 실제 은행과 연결되어 있지 않습니다.` + (banks[$("#bank").value].note ? " " + banks[$("#bank").value].note : ""); };
+  $("#bank").onchange = () => { note(); $("#reset").click(); };
+  note();
+});
+let people = null;
+async function showVerify(w) {
+  const box = $("#verify"), stage = w?.["입력창"];
+  const form = stage === "정보" || stage === "비밀번호";
+  box.classList.toggle("on", form || stage === "동의" || stage === "확인");
+  if (stage === "확인") {
+    box.innerHTML = `${ic("lock", "s")} <b>${esc(w["업무"])}</b> <span class="tag after">가상 데이터</span> <span class="muted">누르거나 대화창에 답해 주세요.</span>
+      <div class="row"><button class="ghost" data-say="제가 아는 거래예요">제가 아는 거래예요</button><button class="ghost" data-say="모르는 거래예요">모르는 거래예요</button></div>`;
+    box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { box.classList.remove("on"); send(b.dataset.say); });
+    return;
+  }
+  if (stage === "동의") {
+    box.innerHTML = `${ic("lock", "s")} <b>변경 확인</b> <span class="tag after">가상 데이터</span> <span class="muted">누르거나 대화창에 답해 주세요. 동의하기 전에는 바뀌지 않습니다.</span>
+      <div class="row"><button class="primary" data-say="네, 변경해 주세요">네, 변경해 주세요</button><button class="ghost" data-say="아니요">아니요</button></div>`;
+    box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => { box.classList.remove("on"); send(b.dataset.say); });
+    return;
+  }
+  if (!form) { box.innerHTML = ""; return; }
+  people ??= await fetch("/api/virtual-customers").then(r => r.json());
+  box.innerHTML = `${ic("lock", "s")} <b>본인 확인</b> <span class="tag after">가상 데이터</span> <span class="muted">${esc(w["업무"])} · 여기에 넣은 값은 AI 모델과 대화 기록에 남지 않습니다.</span>`
+    + `<form class="row" autocomplete="off">` + (stage === "정보"
+      ? `<input name="account" inputmode="numeric" placeholder="계좌번호" aria-label="계좌번호"><input name="name" placeholder="이름" aria-label="이름"><input name="birth" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리" aria-label="생년월일 6자리">`
+      : `<input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="계좌 비밀번호 4자리" aria-label="계좌 비밀번호 4자리">`)
+    + `<button class="primary" type="submit">확인</button></form>`
+    + (stage === "정보" ? `<div class="row"><span class="muted">시험용 가상 고객:</span>${people.map((c, i) => `<button type="button" class="ghost" data-i="${i}" title="${esc(c.note)}">${esc(c.name)} (${esc(c.note)})</button>`).join("")}</div>`
+      : `<div class="muted">실제 비밀번호를 넣지 마세요. 가상 비밀번호: ${people.map(c => esc(c.name) + " " + esc(c.pin)).join(", ")}</div>`)
+    + `<div><button type="button" class="ghost" id="clearFails">틀린 횟수 초기화(시험용)</button></div>`;
+  $("#clearFails").onclick = async () => { await fetch("/api/virtual-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body: "{}"}); $("#clearFails").textContent = "초기화했습니다"; };
+  const f = box.querySelector("form");
+  box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { for (const k of ["account", "name", "birth"]) f[k].value = people[b.dataset.i][k]; });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const sid = session, body = {session: sid, ...Object.fromEntries(new FormData(f))};
+    f.querySelector("button").disabled = true;
+    try {
+      const d = await post("/api/verify", body);
+      if (sid !== session) return;
+      if (d.error) { addMsg("err", esc(d.error)); showVerify(null); return; }
+      addMsg("user", "(본인 확인 창에 입력함)");
+      show(d); showVerify(d["업무"]); queue(d);
+    } catch (e) { addMsg("err", "서버에 연결하지 못했습니다: " + esc(e)); f.querySelector("button").disabled = false; }
+  };
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+$("#send").onclick = () => send();
+$("#text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("#reset").onclick = () => { stream?.close(); stream = null; session = newSession(); human = waiting = false; hello(); showVerify(null); };
+hello();
+if (new URLSearchParams(location.search).has("test")) {   // 주소 끝에 ?test를 붙이면 시험 문장이 보인다
+  $("#tests").hidden = false;
+  $("#examples").innerHTML = EXAMPLES.map((x, i) => `<button data-i="${i}">${esc(x)}</button>`).join("");
+  $("#examples").querySelectorAll("button").forEach(b => b.onclick = () => { if (!$("#send").disabled) send(EXAMPLES[b.dataset.i]); });
+}
+</script>
+</body>
+</html>

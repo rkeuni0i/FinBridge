@@ -11,8 +11,9 @@ from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 import docs  # noqa: E402
+import fraud_kb  # noqa: E402
 import numcheck  # noqa: E402
 
 FILE = Path(__file__).resolve().parents[1] / "kb" / "loan_fixed.yaml"
@@ -41,7 +42,14 @@ def pick(a: dict | None) -> dict | None:
 @lru_cache(maxsize=None)
 def _find(doc: str, quote: str) -> dict | None:
     q = docs.flat(quote)
+    if doc.startswith("law:"):   # 모든 은행에 똑같이 적용되는 법 조문
+        name, text = fraud_kb.law_article(doc)
+        return {"id": doc, "bank": docs.COMMON, "title": f"{name} {doc.rsplit(' ', 1)[1]}", "url": "https://www.law.go.kr", "until": None, "text": text} if q in docs.flat(text) else None
     return next((c for c in docs.chunks(AGENT) if c["id"].rsplit(".", 1)[0] == doc and q in docs.flat(c["text"])), None)
+
+
+def _mine(doc: str, c: dict, bank: str) -> bool:
+    return c["bank"] in (bank, docs.COMMON) or doc.startswith("law:")
 
 
 def answer(bank: str, topic: str, today: str | None = None) -> list[dict] | None:
@@ -49,9 +57,9 @@ def answer(bank: str, topic: str, today: str | None = None) -> list[dict] | None
     out, today = [], today or date.today().isoformat()
     for x in cfg()["answers"].get(bank, {}).get(topic, []):
         got = [_find(d, q) for d, q in x["q"]]
-        if any(c is None or c["bank"] != bank or (c["until"] and c["until"] < today) for c in got):
+        if any(c is None or not _mine(d, c, bank) or (c["until"] and c["until"] < today) for (d, _), c in zip(x["q"], got)):
             return None
-        out.append({"문장": x["s"], "근거": list({c["id"]: c for c in got}.values())})
+        out.append({"문장": x["s"], "식": bool(x.get("formula")), "종류": x.get("kind"), "근거": list({c["id"]: c for c in got}.values())})
     return out or None
 
 
@@ -66,7 +74,7 @@ def check() -> list[str]:
                     c = _find(d, q)
                     if not c:
                         bad.append(f"{bank}.{topic}: {d}에서 구절을 찾지 못함: {q[:50]}")
-                    elif c["bank"] != bank:
+                    elif not _mine(d, c, bank):
                         bad.append(f"{bank}.{topic}: 다른 은행 문서 {d}")
                 evidence = "\n\n".join(c["title"] + "\n" + c["text"] for d, q in x["q"] if (c := _find(d, q)))
                 bad += [f"{bank}.{topic}: {p} | {x['s'][:40]}" for p in numcheck.problems(x["s"], evidence)]

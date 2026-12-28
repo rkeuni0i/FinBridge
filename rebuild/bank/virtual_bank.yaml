@@ -2,6 +2,7 @@
 # pin은 시험용 가상 비밀번호다. 실제 은행은 비밀번호를 이렇게 읽을 수 있게 두면 안 된다.
 # days_ago: 오늘부터 며칠 전인지. 언제 시험해도 '어제 들어온 돈'이 있게 하려고 날짜 대신 쓴다.
 # loans: 대출도 모두 만들어 낸 값이다. 대출이 1건·여러 건·없음·5건 초과인 고객이 하나씩 있다(하나은행 ARS가 이 네 경우를 다르게 다룬다).
+# kind: 대출 종류(신용 | 전세 | 주담대). 연체 기준이 종류마다 달라서 쓴다.
 # due_in·days_ago: 오늘부터 며칠 뒤·전. next는 다음에 낼 금액(이자, 원금).
 customers:
   - id: c1
@@ -9,7 +10,7 @@ customers:
     birth: "900101"
     note: 어제 50만 원 입금, 한도 500만 원, 대출 1건
     loans:
-      - {product: 가상 직장인신용대출, opened: "2025-03-14", amount: 30000000, balance: 30000000, rate: 4.8, maturity: "2027-03-14", next: {due_in: 9, interest: 120000, principal: 0},
+      - {product: 가상 직장인신용대출, kind: 신용, opened: "2025-03-14", amount: 30000000, balance: 30000000, rate: 4.8, maturity: "2027-03-14", next: {due_in: 9, interest: 120000, principal: 0},
          transactions: [{days_ago: 21, type: 이자 납입, amount: 120000}, {days_ago: 52, type: 이자 납입, amount: 120000}]}
     accounts:
       - number: "000-0000-0001-11"
@@ -29,9 +30,9 @@ customers:
     birth: "851231"
     note: 계좌 2개(하나는 한도제한계좌), 대출 2건
     loans:
-      - {product: 가상 전세자금대출, opened: "2024-08-20", amount: 80000000, balance: 80000000, rate: 3.6, maturity: "2028-08-20", next: {due_in: 5, interest: 240000, principal: 0},
+      - {product: 가상 전세자금대출, kind: 전세, opened: "2024-08-20", amount: 80000000, balance: 80000000, rate: 3.6, maturity: "2028-08-20", next: {due_in: 5, interest: 240000, principal: 0},
          transactions: [{days_ago: 25, type: 이자 납입, amount: 240000}, {days_ago: 56, type: 이자 납입, amount: 240000}]}
-      - {product: 가상 비상금대출, opened: "2025-11-03", amount: 3000000, balance: 1850000, rate: 6.2, maturity: "2027-11-03", next: {due_in: 12, interest: 9560, principal: 0},
+      - {product: 가상 비상금대출, kind: 신용, opened: "2025-11-03", amount: 3000000, balance: 1850000, rate: 6.2, maturity: "2027-11-03", next: {due_in: 12, interest: 9560, principal: 0},
          transactions: [{days_ago: 4, type: 원금 상환, amount: 150000}, {days_ago: 18, type: 이자 납입, amount: 10330}]}
     accounts:
       - number: "000-0000-0002-22"
@@ -70,17 +71,17 @@ customers:
     birth: "780707"
     note: 대출 6건
     loans:
-      - {product: 가상 대출 1, opened: "2025-01-10", amount: 1000000, balance: 1000000, rate: 5.0, maturity: "2027-01-10", next: {due_in: 10, interest: 4170, principal: 0},
+      - {product: 가상 대출 1, kind: 신용, opened: "2025-01-10", amount: 1000000, balance: 1000000, rate: 5.0, maturity: "2027-01-10", next: {due_in: 10, interest: 4170, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 4170}]}
-      - {product: 가상 대출 2, opened: "2025-02-10", amount: 2000000, balance: 2000000, rate: 5.0, maturity: "2027-02-10", next: {due_in: 10, interest: 8340, principal: 0},
+      - {product: 가상 대출 2, kind: 신용, opened: "2025-02-10", amount: 2000000, balance: 2000000, rate: 5.0, maturity: "2027-02-10", next: {due_in: 10, interest: 8340, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 8340}]}
-      - {product: 가상 대출 3, opened: "2025-03-10", amount: 3000000, balance: 3000000, rate: 5.0, maturity: "2027-03-10", next: {due_in: 10, interest: 12510, principal: 0},
+      - {product: 가상 대출 3, kind: 신용, opened: "2025-03-10", amount: 3000000, balance: 3000000, rate: 5.0, maturity: "2027-03-10", next: {due_in: 10, interest: 12510, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 12510}]}
-      - {product: 가상 대출 4, opened: "2025-04-10", amount: 4000000, balance: 4000000, rate: 5.0, maturity: "2027-04-10", next: {due_in: 10, interest: 16680, principal: 0},
+      - {product: 가상 대출 4, kind: 신용, opened: "2025-04-10", amount: 4000000, balance: 4000000, rate: 5.0, maturity: "2027-04-10", next: {due_in: 10, interest: 16680, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 16680}]}
-      - {product: 가상 대출 5, opened: "2025-05-10", amount: 5000000, balance: 5000000, rate: 5.0, maturity: "2027-05-10", next: {due_in: 10, interest: 20850, principal: 0},
+      - {product: 가상 대출 5, kind: 신용, opened: "2025-05-10", amount: 5000000, balance: 5000000, rate: 5.0, maturity: "2027-05-10", next: {due_in: 10, interest: 20850, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 20850}]}
-      - {product: 가상 대출 6, opened: "2025-06-10", amount: 6000000, balance: 6000000, rate: 5.0, maturity: "2027-06-10", next: {due_in: 10, interest: 25020, principal: 0},
+      - {product: 가상 대출 6, kind: 신용, opened: "2025-06-10", amount: 6000000, balance: 6000000, rate: 5.0, maturity: "2027-06-10", next: {due_in: 10, interest: 25020, principal: 0},
          transactions: [{days_ago: 20, type: 이자 납입, amount: 25020}]}
     accounts:
       - number: "000-0000-0004-55"

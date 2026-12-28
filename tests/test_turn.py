@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "rebuild" / "core"), str(ROOT / "rebuild" / "eval")]
 import top4_kb  # noqa: E402
 import turn  # noqa: E402
-from protect import protect  # noqa: E402
+from protect import protect, protect_next  # noqa: E402
 
 
 def ans(cat="general", conf=0.9, fraud=0.0, human=0.0, new=None, said=None, urgency="normal", advice=0.0, follow=None):
@@ -117,3 +117,12 @@ def test_config_option_names_are_strings():
 def test_priority_groups_loan_and_card():
     r = top4_kb.priority_rank()
     assert r["사기"] < r["대출"] == r["카드"] < r["일반"]
+
+
+def test_number_sent_in_pieces_is_masked():
+    assert protect_next("010", "1234요") == "[번호]요"
+    assert protect_next("[번호]요", "5678이요") == "[번호]이요"
+    assert protect_next("공일공이요", "일이삼사요") == "[번호]요"
+    assert protect_next("한도 낮춰 주세요", "5678이요") == "5678이요"   # 앞말이 번호 조각이 아니다
+    assert protect_next("2번이요", "300만 원이요") == "300만 원이요"
+    assert protect_next("010", "5000000") == "5000000"

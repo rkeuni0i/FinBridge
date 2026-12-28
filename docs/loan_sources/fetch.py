@@ -3,6 +3,9 @@
 
     .venv/Scripts/python.exe docs/loan_sources/fetch.py [id ...]     (id를 주면 그것만 다시 받음)
     .venv/Scripts/python.exe docs/loan_sources/fetch.py --local      (받지 않고 files/로 본문만 다시 만든다)
+
+sources.yaml에 browser: 날짜가 있는 문서(신한은행 상품·공지)는 주소로 받을 수 없어, 그날 브라우저로 공식 화면을 열어 보이는 글을 files/에 저장했다.
+다시 받으려면 화면을 다시 열어 files/의 파일과 browser 날짜를 바꾼다. 이 프로그램은 저장된 파일로 본문만 만든다.
 """
 import concurrent.futures as cf
 import hashlib
@@ -78,7 +81,9 @@ def body(raw: bytes) -> str:
 
 def get(r: dict, local: bool = False) -> str:
     f = FILES / (r["id"] + (".pdf" if ".pdf" in r["url"].lower() else ".html"))
-    if local:
+    if local or r.get("browser"):
+        if not f.exists():
+            raise RuntimeError("브라우저로 저장한 파일이 없음")
         return text_of(r, f, f.read_bytes())
     cmd = ["curl", "-sL", "--fail", "-m", "40", "-A", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "-o", str(f), r["url"]]
     if subprocess.run(cmd).returncode:
@@ -95,6 +100,9 @@ def get(r: dict, local: bool = False) -> str:
         if "대출".encode() not in more or "오류가 발생".encode() in more:
             raise RuntimeError("상품설명을 받지 못함")
         raw += more
+        f.write_bytes(raw)
+    if r.get("kfb"):   # 은행연합회 공시는 화면에서 은행과 연도를 고르면 표를 따로 불러온다(화면이 하는 요청 그대로)
+        raw = kfb_fee(r["kfb"], r["year"])
         f.write_bytes(raw)
     if r.get("code"):   # 아이엠뱅크 상품 쪽도 내용을 따로 불러온다(화면이 하는 요청 그대로)
         raw = im_product(r["code"]).encode()
@@ -115,6 +123,15 @@ def text_of(r: dict, f: Path, raw: bytes) -> str:
         pages = [pages[0]] + [["\f" + p[0], *p[1:]] if p else ["\f"] for p in pages[1:]]
     lines = [x for page in pages for x in page]
     return "\n".join(cut(lines, *r["cut"]) if r.get("cut") else lines)
+
+
+def kfb_fee(bank: str, year: int) -> bytes:
+    """은행연합회 중도상환수수료율 공시. 받은 표에는 연도가 없어, 고른 기준 연도를 첫 줄에 적는다."""
+    raw = subprocess.run(["curl", "-sL", "--fail", "-m", "40", "-A", "Mozilla/5.0", "-d", f"standard={year}&BankValue={bank}&SortType=",
+                          "https://portal.kfb.or.kr/compare/commission_loan_search_result.php"], capture_output=True, check=True).stdout
+    if not re.search(r"\d\.\d\d%", raw.decode("cp949", "replace")):
+        raise RuntimeError("공시 요율을 받지 못함")
+    return f'<meta charset="euc-kr"><p>기준 연도 {year}년 중도상환수수료율</p>'.encode("cp949") + raw
 
 
 def im_product(code: str) -> str:
@@ -144,6 +161,20 @@ def cut(lines: list[str], start: str, end: str | None = None) -> list[str]:
     return lines[a:b]
 
 
+def own(lines: list[str], shared) -> list[str]:
+    """여러 쪽에 똑같이 나오는 줄을 뺀다. 다만 금리표의 제목 줄과 기준일은 어느 상품이나 같으므로, 이 쪽에만 있는 표 바로 앞의 것은 남긴다."""
+    out, wait = [], []
+    for l in lines:
+        if shared(l):
+            wait = [*wait, l][-4:]
+            continue
+        if " | " in l and re.search(r"\d", l):
+            out += [w for w in wait if " | " in w or w.startswith("기준일자")]
+        wait = []
+        out.append(l)
+    return out
+
+
 def main() -> None:
     TEXT.mkdir(exist_ok=True)
     FILES.mkdir(exist_ok=True)
@@ -161,18 +192,18 @@ def main() -> None:
     # 같은 사이트의 여러 쪽에 똑같이 나오는 줄(메뉴, 바닥글)은 뺀다
     host = defaultdict(list)
     for r in todo:
-        if r["id"] in texts and ".pdf" not in r["url"].lower() and not r.get("cut") and not r.get("code"):
+        if r["id"] in texts and ".pdf" not in r["url"].lower() and not r.get("cut") and not r.get("code") and not r.get("browser"):
             host[urlsplit(r["url"]).netloc.split(".", 1)[-1]].append(r["id"])
     for ids in host.values():
         seen = Counter(l for i in ids for l in set(texts[i].split("\n")))
         for i in ids:
             if len(ids) >= 3:
-                texts[i] = "\n".join(l for l in texts[i].split("\n") if seen[l] < max(3, len(ids) * .7))
+                texts[i] = "\n".join(own(texts[i].split("\n"), lambda l: seen[l] >= max(3, len(ids) * .7)))
     for r in todo:
         if r["id"] in texts:
             (TEXT / f"{r['id']}.txt").write_text(texts[r["id"]], encoding="utf-8")
             until = re.findall(r"(?:(?:심[의사]필|준법심의).{0,60}?[~∼]|유효기간\s*:?(?:\s*20[\d.\s]{6,12}[~∼])?)\s*((?:20)?\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})", texts[r["id"]].replace("\n", " "))
-            old[r["id"]] = {**r, "받은 날": old[r["id"]]["받은 날"] if local else str(date.today()), "글자 수": len(texts[r["id"]]),
+            old[r["id"]] = {**r, "받은 날": str(r["browser"]) if r.get("browser") else old[r["id"]]["받은 날"] if local else str(date.today()), "글자 수": len(texts[r["id"]]),
                             "유효 끝": max(("20{}-{:0>2}-{:0>2}".format(u[0][-2:], *u[1:]) for u in until), default=None)}
     keep = {r["id"] for r in rows}
     (HERE / "index.json").write_text(json.dumps([v for k, v in old.items() if k in keep], ensure_ascii=False, indent=1), encoding="utf-8")

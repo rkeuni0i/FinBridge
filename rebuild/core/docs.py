@@ -165,9 +165,9 @@ def source(doc_id: str) -> dict:
     raise KeyError(doc_id)
 
 
-def search(agent: str, bank: str | None, query: str, k: int = 8, how: str = "합침") -> list[dict]:
-    """how: 뜻 | 단어 | 합침. bank가 None이면 거르지 않는다(비교 시험용)."""
-    idx = scope(agent, bank)
+def search(agent: str, bank: str | None, query: str, k: int = 8, how: str = "합침", skip: re.Pattern | None = None) -> list[dict]:
+    """how: 뜻 | 단어 | 합침. bank가 None이면 거르지 않는다(비교 시험용). skip: 제목이 여기에 걸리는 문서는 뺀다."""
+    idx = [i for i in scope(agent, bank) if not (skip and skip.search(chunks(agent)[i]["title"]))]
     if not idx:
         return []
     ranks = []

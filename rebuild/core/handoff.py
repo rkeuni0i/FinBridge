@@ -32,7 +32,7 @@ def build(turns: list[dict]) -> dict | None:
     return {
         "은행": next((t["은행"] for t in reversed(turns) if t.get("은행")), None), "담당": state["current"], "긴급도": state["urgency"],
         "까닭": list(dict.fromkeys(why(t) for t in reversed(handed))), "연결한 시각": last["시각"], "본인 확인": identity,
-        "고객 말": [t["고객"] for t in turns if not t["고객"].startswith("(")],
+        "고객 말": [t["고객"] for t in turns if t["고객"] and not t["고객"].startswith("(")],
         "처리한 일": [t["처리한 일"] for t in done],
         "안내한 내용": [{"질문": t["고객"], "안내": t["상담"], "근거": len(t["쓴 사실"])} for t in turns if t.get("쓴 사실") or t.get("처리") == "안내"],
         "남은 질문": [{"질문": f"{t.get('업무 이름') or '업무'} (본인 확인 창에서 멈춤)" if t["고객"].startswith("(") else t["고객"], "까닭": why(t) if why(t) not in (None, ASKED) else PART, "일부 안내": bool(t.get("쓴 사실"))} for t in left],

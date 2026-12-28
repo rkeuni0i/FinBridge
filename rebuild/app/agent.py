@@ -69,6 +69,7 @@ def load_user_env() -> None:
 load_user_env()
 import agent_kb  # noqa: E402
 import attempts  # noqa: E402
+import cases  # noqa: E402
 import decision_top4  # noqa: E402
 import doc_answer  # noqa: E402
 import docs  # noqa: E402
@@ -90,7 +91,9 @@ import task  # noqa: E402
 import top4_kb  # noqa: E402
 import turn  # noqa: E402
 from bank import bank  # noqa: E402
-from protect import protect  # noqa: E402
+import live  # noqa: E402  rebuild/core/live.py
+import names  # noqa: E402  rebuild/core/names.py
+from protect import protect, protect_next  # noqa: E402
 
 # 100만 토큰당 달러. Gemini 3.8 Flash는 2026-12-31까지 할인가(이후 1.50 / 7.50). Decision 2는 입력만 계산한다.
 PRICE = {"gemini-3.8-flash": (0.75, 3.75) if date.today() <= date(2026, 12, 31) else (1.50, 7.50),
@@ -118,9 +121,24 @@ def gemini_api() -> str:
 _client_lock = threading.Lock()
 
 
+_login_file = {"때": None}
+
+
+def login_file_time() -> float | None:
+    """Google 로그인 파일이 바뀐 때. 화면 버튼이 아니라 터미널에서 로그인해도 알 수 있다."""
+    from google.auth import _cloud_sdk
+    try:
+        return os.path.getmtime(_cloud_sdk.get_application_default_credentials_path())
+    except OSError:
+        return None
+
+
 def client(api: str):
     from google import genai
     with _client_lock:   # 첫 요청이 겹쳐 둘을 만들면 버려진 쪽이 닫히면서 쓰던 요청이 실패한다
+        if api == "vertex" and (now := login_file_time()) != _login_file["때"]:   # 새로 로그인했으면 예전 로그인을 쥔 연결을 버린다
+            reset_auth_caches()
+            _login_file["때"] = now
         if api not in _clients:
             _clients[api] = (genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global")
                              if api == "vertex" else genai.Client(api_key=os.environ["GEMINI_API_KEY"]))
@@ -274,13 +292,29 @@ _sessions_lock = threading.Lock()
 _draw_lock = threading.Lock()
 
 
+def restore(sid: str) -> tuple[turn.State, task.Work]:
+    """서버를 다시 켠 뒤에도 상담함에 있는 상담은 기록에서 이어 간다. 본인 확인과 하던 업무는 이어 가지 않는다."""
+    state, work = turn.State(), task.Work()
+    if live.status(sid):
+        try:
+            turns = history.read(sid)["말"]
+        except KeyError:
+            return state, work
+        state = turn.State(**{**turns[-1]["상태"], "checking": None})
+        state.history = [{"role": r, "text": t[r]} for t in turns for r in ("고객", "상담") if t[r]]
+        name = next((t["은행"] for t in reversed(turns) if t.get("은행")), None)
+        work.bank = next((k for k, b in task.banks()["banks"].items() if b["name"] == name), "")
+    return state, work
+
+
 def session(sid: str) -> tuple[turn.State, task.Work, threading.Lock]:
     with _sessions_lock:
         if sid not in _sessions:
             while len(_sessions) >= MAX_SESSIONS:   # 가장 오래된 상담부터 버린다
                 old = next(iter(_sessions))
                 _sessions.pop(old), _locks.pop(old), _works.pop(old)
-            _sessions[sid], _locks[sid], _works[sid] = turn.State(), threading.Lock(), task.Work()
+            _sessions[sid], _works[sid] = restore(sid)
+            _locks[sid] = threading.Lock()
         return _sessions[sid], _works[sid], _locks[sid]
 
 
@@ -385,7 +419,7 @@ def do_task(work: task.Work, state: turn.State, d: dict, text: str) -> tuple[dic
         if not d.get("visit"):   # 사기 예방만 잠깐 물은 것이면 하던 확인을 그대로 둔다
             work.stop()
         return None, None
-    if work.task and task.cfg()["tasks"][work.task].get("cat", "일반") != d["category"]:   # 다른 담당의 업무로 넘어갔다
+    if work.task and task.info(work.task).get("cat", "일반") != d["category"]:   # 다른 담당의 업무로 넘어갔다
         work.stop()
     waiting = work.stage is not None
     if work.stage in task.TALK:
@@ -393,6 +427,10 @@ def do_task(work: task.Work, state: turn.State, d: dict, text: str) -> tuple[dic
             return None, task.human(work, "지금은 안전 확인을 할 수 없어 직접 처리하지 않습니다.", "판단 모델이 응답하지 않아 사기 의심인지 확인하지 못함")
         if done := task.listen(work, state, text, bank()):
             return None, done
+    if work.task == cases.MINE and (cases.GENERAL.search(text) or task.NO.search(text)):   # 본인 확인을 원하지 않으면 일반 안내를 한다
+        work.stop()
+        work.told.discard("overdue")
+        return {"업무": "none", "확률": {}, "모델": "규칙", "초": 0.0, "입력": 0, "출력": 0, "request": None, "대표 질문": {"고름": "overdue", "확률": {}}}, None
     t = task.judge(text, state.history, waiting, category=d["category"])
     name = t["업무"]
     if waiting and name == "cancel":
@@ -443,6 +481,7 @@ def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
             work.bank = bank_id
         text, masked = protect(raw)
         text = task.hide(work, text)
+        text = protect_next(next((h["text"] for h in reversed(state.history) if h["role"] == "고객"), ""), text)
         before = state.current
         bank_now = work.bank or task.banks()["default"]
         early, waiting = None, work.stage is not None
@@ -453,7 +492,8 @@ def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
             if not early or early.key != (cat, bank_now):
                 early = Early(cat, bank_now, text, state.history)
             return early.open(emit)
-        if not waiting and not declined and (before == "대출" or "대출" in text) and docs.scope("대출", bank_now):   # 대출 문의로 보이면 판단과 동시에 답을 준비한다
+        heard = cases.hear(work, bank_now, text) if not waiting else None   # 우리가 물은 것에 대한 대답인지 규칙으로 먼저 본다
+        if not waiting and not declined and not heard and (before == "대출" or "대출" in text) and docs.scope("대출", bank_now):   # 대출 문의로 보이면 판단과 동시에 답을 준비한다
             early = Early("대출", bank_now, text, state.history)
         asked = _pool.submit(fraud_check.judge, "progress", text, list(state.history)) if fraud_check.working(work) else None
         j = turn.judge(state, text)
@@ -461,7 +501,9 @@ def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
         j["비용"] = cost(j["모델"], j["입력"], j["출력"])
         out = {"고객 말": text, "가린 정보": masked, "판단": j, "결정": d, "이전 담당": before, "카테고리": d["category"], "답변": None, "업무 판단": None}
         declined = declined and d["action"] == "담당" and d["category"] == before
-        if not early and not waiting and not declined and d["action"] == "담당" and d["category"] in docs.SRC and docs.scope(d["category"], bank_now):
+        if heard and not (d["action"] == "담당" and d["category"] == "대출" and not task.blocked(state)):   # 사기 의심이나 다른 용건이 먼저다
+            heard = None
+        if not early and not waiting and not declined and not heard and d["action"] == "담당" and d["category"] in docs.SRC and docs.scope(d["category"], bank_now):
             early = Early(d["category"], bank_now, text, state.history)
         c, done = do_check(work, state, d, text, asked)
         if c:
@@ -469,23 +511,36 @@ def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
             out["확인 단계"] = {"판단": c, "근거": done.facts if done else []}
         out["카테고리"] = d["category"]
         t = None
-        if not done and not d.get("asks") and not declined:
+        if not done and not d.get("asks") and not declined and not heard:
             t, done = do_task(work, state, d, text)
         if t:
             t["비용"] = cost(t["모델"], t["입력"], t["출력"])
             out["업무 판단"] = t
         told = None
         topic = ((t or {}).get("대표 질문") or {}).get("고름")
-        if topic and topic not in work.told and (not done or done.action in ("안내", "상담원")) and not task.blocked(state):
+        case = heard
+        usable = not done or done.action in ("안내", "상담원")
+        if topic and usable and not task.blocked(state) and not case:
+            case = cases.begin(bank_now, topic, text)
+            if topic == "overdue" and topic not in work.told and cases.wants_mine(work, state, text):   # 고객이 가진 대출을 보고 답한다
+                done, topic = cases.mine(work, state, bank()), None
+                work.told.add("overdue")
+        if case and not (done and done.action == "업무"):
+            told = doc_answer.case_reply(case, emit)
+        elif topic and topic not in work.told and (not done or done.action in ("안내", "상담원")) and not task.blocked(state):
             told = doc_answer.fixed_reply(bank_now, topic, emit)
         searchable = d["category"] in docs.SRC and bool(docs.scope(d["category"], bank_now))
         extra = ""
+        if d["category"] == "대출" and not declined:
+            work.ask = case.ask if case and told else None
         if told:
-            work.told.add(topic)
+            if not case:
+                work.told.add(topic)
             out["답변"] = told
             if done and topic == "extend" and t["업무"] == "loan_extend":   # 방법은 고정 답이 말했으니 되풀이하지 않는다
                 done = task.guide(work, "loan_extend", brief=True)
             extra = told["답"] + "\n\n" if done else ""
+            out["화면"] = told["화면"]
             out["reply"] = extra + done.reply if done else told["답"]
         elif done:
             if searchable and done.action in ("안내", "상담원") and not task.blocked(state):   # 업무 안내만으로는 서류·조건 질문에 답이 안 된다
@@ -514,7 +569,9 @@ def chat(raw: str, sid: str, bank_id: str = "", emit=None) -> dict:
                             f"{d['category']} 담당 상담원에게 연결해 드리겠습니다.")
         out["연결 까닭"] = None if declined else handoff_why(d, done, out["답변"], bool(extra))
         turn.apply(state, text, d)
-        record = extra + done.record if done else out["reply"]   # 조회 결과는 모델과 기록에 넣지 않는다
+        if done and done.view:
+            out["화면"] = done.view
+        record = extra + done.record if done else told["기록"] if told else out["reply"]   # 조회 결과는 모델과 기록에 넣지 않는다
         turn.add_reply(state, record)
         out["업무"] = {**work.view(), "처리": done.action if done else None}
         out["처리한 일"] = done.safe if done and done.action == "업무" else None
@@ -541,7 +598,44 @@ def verify(sid: str, body: dict) -> dict:
         history.save(sid, {"고객": "(본인 확인 창에 입력함)", "상담": done.record, "담당": state.current, "처리": done.action, "잠깐": False,
                            "이유": f"{name} 본인 확인", "긴급도": "일반", "가린 정보": {}, "쓴 사실": [f["id"] for f in done.facts], "상태": view, "비용": 0,
                            "연결 까닭": done.why, **seen(work.view()), "처리한 일": done.safe if done.action == "업무" else None, "업무 이름": name})
-        return {"인계": handoff.build(history.read(sid)["말"]), "reply": done.reply, "기록": done.record, "업무": {**work.view(), "처리": done.action}, "상태": view, "근거": done.facts}
+        return {"인계": handoff.build(history.read(sid)["말"]), "reply": done.reply, "기록": done.record, "화면": done.view, "업무": {**work.view(), "처리": done.action}, "상태": view, "근거": done.facts}
+
+
+def pick(sid: str, bank_id: str, name: str, context: dict) -> dict:
+    """화면의 버튼(A2UI event). 자료에 있는 값만 받고 모델을 부르지 않는다. 고객이 직접 쓴 글은 받지 않는다."""
+    began = time.perf_counter()
+    state, work, lock = session(sid)
+    with lock:
+        if bank_id and not state.history:
+            task.rules(bank_id)
+            work.bank = bank_id
+        if name == "loan":
+            n = context.get("n")
+            if work.stage != "대출" or not work.verified() or not isinstance(n, int) or not 1 <= n <= len(bank().loans(work.customer)):
+                raise ValueError("지금은 고를 수 없는 버튼입니다")
+            work_name, work.account = work.view()["업무"], n - 1
+            done = task._run(work, state, bank())
+            label, reply, record, view, facts, why, handled = f"{n}번 대출", done.reply, done.record, done.view, done.facts, done.why, done.action
+        else:
+            got = cases.pick(work.bank or task.banks()["default"], name, context)
+            if not got:
+                raise ValueError("모르는 버튼입니다")
+            label, case = got
+            a, work_name, done = doc_answer.case_reply(case), None, None
+            if work.stage is None:
+                work.ask = case.ask
+            reply, record, view, facts, why, handled = a["답"], a["기록"], a["화면"], a["사실"], None, "안내"
+        said = f"(화면에서 고름: {label})"
+        state.history.append({"role": "고객", "text": said})
+        turn.add_reply(state, record)
+        if state.current is None:
+            state.current = "대출"
+            state.visited.append("대출")
+        seen_state = {k: v for k, v in state.to_dict().items() if k != "history"}
+        history.save(sid, {"고객": said, "상담": record, "담당": state.current, "처리": handled, "잠깐": False, "이유": "화면 버튼", "긴급도": "일반", "가린 정보": {}, "쓴 사실": [f["id"] for f in facts],
+                           "상태": seen_state, "비용": 0, "연결 까닭": why, **seen(work.view()), "처리한 일": done.safe if done and done.action == "업무" else None, "업무 이름": work_name})
+        return {"고름": label, "reply": reply, "기록": record, "화면": view, "근거": facts, "업무": {**work.view(), "처리": handled}, "상태": seen_state,
+                "인계": handoff.build(history.read(sid)["말"]), "걸린 초": time.perf_counter() - began}
 
 
 def seen(view: dict) -> dict:
@@ -561,6 +655,8 @@ def handoff_why(d: dict, done: task.Result | None, a: dict | None, said_first: b
         return f"{d['category']} 담당의 답변 자료가 아직 없음"
     if d.get("visit") or d.get("asks") or a.get("상담원 연결") != "즉시" and (a["사실"] or a.get("문서")):
         return None
+    if a.get("고정"):
+        return None
     if a.get("문서"):
         return "답의 일부가 문서와 맞는지 확인되지 않아 말하지 않음" if a["사실"] else "은행 공식 문서에서 답을 찾지 못함"
     return "바로 연결해야 하는 사기 상황" if a["사실"] else "사기 담당 자료에 맞는 안내가 없음"
@@ -572,6 +668,130 @@ def raw_turn(out: dict) -> dict:
     return {"고객": out["고객 말"], "상담": out["reply"], "담당": d["category"], "처리": out["업무"]["처리"] or d["action"], "잠깐": bool(d.get("visit")), "이유": d["reason"],
             "긴급도": d["urgency"], "가린 정보": out["가린 정보"], "쓴 사실": [f["id"] for f in (a["사실"] if a else out.get("확인 단계", {}).get("근거", []))], "상태": out["상태"], "비용": out["비용 합"],
             "연결 까닭": out["연결 까닭"], "일부만 답함": bool(a and a.get("문서") and a.get("상담원 연결") == "안내 후"), **seen(out["업무"]), "처리한 일": out["처리한 일"]}
+
+
+# ---------------------------------------------------------------- 고객 페이지와 상담원 페이지
+_details: dict[str, dict[int, dict]] = {}   # 상담마다 {몇 번째 말: AI 판단 과정}. 상담원 페이지에서만 본다. 서버를 끄면 사라진다
+_assist: dict[str, tuple[int, object]] = {}   # 상담마다 (몇 번째 말까지 본 것인지, 만드는 중이거나 만든 추천)
+_desk_lock = threading.Lock()
+
+
+def start_assist(sid: str, turns: list[dict]) -> None:
+    """추천 답변을 뒤에서 만든다. 고객의 답을 기다리게 하지 않는다."""
+    import assist
+    work = session(sid)[1]
+    last = max(_details.get(sid) or [-1])
+    name = ((_details.get(sid, {}).get(last) or {}).get("업무 판단") or {}).get("업무")
+    with _desk_lock:
+        if _assist.get(sid, (0,))[0] >= len(turns):
+            return
+        job = _pool.submit(assist.build, turns, work.bank or task.banks()["default"], name if name in task.cfg()["tasks"] else None)
+        _assist[sid] = (len(turns), job)
+    job.add_done_callback(lambda _: live.notify())
+
+
+def settle(sid: str, out: dict | None = None, first: float | None = None) -> None:
+    """고객 페이지에서 온 말 하나를 처리한 뒤 상담함을 갱신한다. out: chat()의 결과."""
+    turns = history.read(sid)["말"]
+    if out:
+        with _desk_lock:
+            while len(_details) >= MAX_SESSIONS and sid not in _details:
+                old = next(iter(_details))
+                _details.pop(old), _assist.pop(old, None)
+            _details.setdefault(sid, {})[len(turns) - 1] = {**{k: v for k, v in out.items() if k not in ("reply", "화면", "인계")}, "first": first or out["걸린 초"]}
+    handed = bool(handoff.why(turns[-1]))
+    live.said(sid, handed)
+    if handed:
+        start_assist(sid, turns)
+
+
+def for_customer(out: dict) -> dict:
+    """고객 페이지로 보낼 것만 남긴다. 판단 과정, 모델에 보낸 글, 비용, 연결 까닭은 보내지 않는다."""
+    a = out.get("답변") or {}
+    facts = a.get("사실") or (out.get("확인 단계") or {}).get("근거") or out.get("근거") or []
+    keep = ("source", "quote", "page", "label", "title")
+    return {"reply": out["reply"], "고름": out.get("고름"), "화면": out.get("화면"), "근거": [{k: f.get(k) for k in keep} for f in facts],
+            "업무": {k: (out.get("업무") or {}).get(k) for k in ("업무", "입력창")}, "상담원 대기": live.status(out["sid"]) == "대기"}
+
+
+def note(state: turn.State, work: task.Work, customer: str, staff: str, masked: dict) -> dict:
+    """사람 상담원과 나눈 말 한 번의 기록."""
+    return {"고객": customer, "상담": staff, "말한 이": "고객" if customer else "상담원", "담당": state.current, "처리": "상담원 상담", "잠깐": False, "이유": "상담원과 대화", "긴급도": state.urgency,
+            "가린 정보": masked, "쓴 사실": [], "상태": {k: v for k, v in state.to_dict().items() if k != "history"}, "비용": 0, "연결 까닭": None, **seen(work.view()), "처리한 일": None}
+
+
+def to_staff(sid: str, raw: str) -> dict:
+    """상담원이 받은 상담에서 고객이 한 말. AI는 답하지 않고 가린 말을 상담원에게 전한다."""
+    state, work, lock = session(sid)
+    with lock:
+        text, masked = protect(raw)
+        text = protect_next(next((h["text"] for h in reversed(state.history) if h["role"] == "고객"), ""), task.hide(work, text))
+        state.history.append({"role": "고객", "text": text})
+        history.save(sid, note(state, work, text, "", masked))
+        turns = history.read(sid)["말"]
+    live.said(sid)
+    start_assist(sid, turns)
+    return {"전달": True}
+
+
+def staff_accept(sid: str) -> dict:
+    state, work, lock = session(sid)
+    with lock:
+        if live.accept(sid):
+            work.stop()   # 하던 본인 확인 창을 닫는다
+            turns = history.read(sid)["말"]
+        else:
+            turns = None
+    if turns:
+        start_assist(sid, turns)
+    return {"ok": True}
+
+
+def staff_reply(sid: str, raw: str) -> dict:
+    """상담원의 답장. 고객에게는 쓴 그대로 보내고, 기록에는 가린 말만 남긴다."""
+    state, work, lock = session(sid)
+    with lock:
+        live.tell(sid, raw)
+        text, masked = protect(raw)
+        turn.add_reply(state, text)
+        history.save(sid, note(state, work, "", text, masked))
+    live.notify()
+    return {"ok": True}
+
+
+def desk_list() -> list[dict]:
+    """상담함 목록. 상담원을 기다리는 상담이 먼저, 그다음 최근 것부터."""
+    import assist
+    out = []
+    for sid, r in live.rows().items():
+        try:
+            t = history.read(sid)["말"]
+        except KeyError:
+            continue
+        said = [x["고객"] for x in t if x["고객"] and not x["고객"].startswith("(")]
+        last = next((x for x in reversed(t) if handoff.why(x)), None)
+        out.append({"id": sid, **r, "첫말": said[0] if said else t[0]["고객"], "문의": assist.question(t), "마지막 말": (t[-1]["고객"] or t[-1]["상담"]), "고객 차례": t[-1].get("말한 이") == "고객", "담당": t[-1]["상태"]["current"], "긴급도": t[-1]["상태"]["urgency"],
+                    "은행": next((x["은행"] for x in reversed(t) if x.get("은행")), None), "까닭": handoff.why(last) if last else None, "말 수": len(said)})
+    order = {"대기": 0, "상담원": 1, "AI": 2}
+    out.sort(key=lambda x: x["마지막"], reverse=True)
+    return sorted(out, key=lambda x: (order[x["상태"]], x["긴급도"] != "긴급" if x["상태"] == "대기" else 0))
+
+
+def desk_talk(sid: str) -> dict:
+    row = live.rows().get(sid)
+    if row is None:
+        raise KeyError(sid)
+    got = history.read(sid)
+    if row["상태"] != "AI" and sid not in _assist:   # 서버를 다시 켠 뒤 처음 열었다
+        start_assist(sid, got["말"])
+    job = _assist.get(sid)
+    help_ = None
+    if job:
+        try:
+            help_ = {"만드는 중": True} if not job[1].done() else job[1].result()
+        except Exception as e:  # noqa: BLE001
+            help_ = {"오류": f"{type(e).__name__}: {str(e)[:200]}", "추천": [], "자료": []}
+    return {**got, **{k: row[k] for k in ("상태", "접속", "진행", "넘어온 때", "받은 때")}, "인계": handoff.build(got["말"]), "도움": help_, "판단": _details.get(sid, {})}
 
 
 # ---------------------------------------------------------------- 지식베이스·자료
@@ -622,7 +842,7 @@ def loan_fixed() -> dict:
     c = fixed.cfg()
     rows = [{"질문": t["name"], "은행": doc_answer.bank_name(b), "문장": [x["s"] for x in c["answers"][b].get(k, [])], "사용": bool(got := fixed.answer(b, k)),
              "근거": [doc_answer.fact("대출", g) for g in {g["id"]: g for x in got or [] for g in x["근거"]}.values()],
-             "유효 끝": min((g["until"] for x in got or [] for g in x["근거"] if g["until"]), default=None)} for k, t in c["topics"].items() for b in c["answers"]]
+             "유효 끝": min((g["until"] for x in got or [] for g in x["근거"] if g["until"]), default=None)} for k, t in c["topics"].items() if k not in cases.VIEW_TOPICS for b in c["answers"]]
     return {"파일": "rebuild/kb/loan_fixed.yaml", "검사": fixed.check(), "답": rows}
 
 
@@ -659,24 +879,62 @@ def source(sid: str) -> dict:
 
 
 # ---------------------------------------------------------------- HTTP
+PAGES = {"/": ("customer.html", "text/html"), "/staff": ("staff.html", "text/html"), "/common.css": ("common.css", "text/css"), "/common.js": ("common.js", "text/javascript")}
+SID = re.compile(r"[A-Za-z0-9-]{8,64}")
+MAX_BODY, MAX_TEXT = 64 * 1024, 1000   # 한 요청의 크기(바이트), 고객 말 한 번의 글자 수
+LOCAL = {"127.0.0.1", "localhost"}
+# 화면은 이 서버의 파일과 요청만 쓰고, 다른 사이트 안에 끼워 넣을 수 없다
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+SORRY = "지금은 답변을 드리지 못했습니다. 잠시 뒤 같은 말을 다시 보내 주세요."
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy", CSP)
         self.end_headers()
         self.wfile.write(body)
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def _allowed(self) -> bool:
+        """이 PC의 주소로 온 요청만 받는다. 다른 사이트가 자기 주소를 127.0.0.1로 돌려 상담 기록을 읽거나 요청을 보내는 것을 막는다."""
+        host = urllib.parse.urlsplit("//" + (self.headers.get("Host") or "")).hostname
+        origin = self.headers.get("Origin")
+        if host in LOCAL and (not origin or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")):
+            return True
+        self.close_connection = True
+        self._send(403, b"forbidden", "text/plain")
+        return False
 
     def _json(self, obj, code: int = 200) -> None:
         self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"), "application/json; charset=utf-8")
 
     def do_GET(self) -> None:
+        if not self._allowed():
+            return
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         try:
-            if u.path in ("/", "/index.html"):
-                self._send(200, (APP / "agent.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path in PAGES:
+                name, kind = PAGES[u.path]
+                self._send(200, (APP / name).read_bytes(), kind + "; charset=utf-8")
+            elif u.path == "/api/live":
+                self._live(q["id"][0])
+            elif u.path == "/api/staff/events":
+                self._staff_events()
+            elif u.path == "/api/staff/list":
+                self._json(desk_list())
+            elif u.path == "/api/staff/talk":
+                self._json(desk_talk(q["id"][0]))
             elif u.path == "/api/kb/top4":
                 self._json(kb_top4())
             elif u.path == "/api/kb/fraud":
@@ -715,7 +973,69 @@ class Handler(BaseHTTPRequestHandler):
         except (KeyError, ValueError) as e:
             self._json({"error": f"없는 자료: {e}"}, 404)
 
+    def _events_open(self) -> None:
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+    def _live(self, sid: str) -> None:
+        """고객 페이지: 상담원이 들어옴, 상담원의 말, 상담 끝을 바로 받는다. 연결이 끊기면 받은 번호 뒤부터 다시 받는다."""
+        if not SID.fullmatch(sid):
+            raise ValueError("상담 번호가 잘못됨")
+        at = self.headers.get("Last-Event-ID") or ""
+        at = int(at) if at.isdigit() else 0
+        self._events_open()
+        live.connect(sid, 1)
+        try:
+            while True:
+                news = live.customer_news(sid, at)
+                if at > live.sent(sid):   # 서버를 다시 켜서 번호가 처음부터 시작됐다
+                    at, news = 0, live.customer_news(sid, 0, 0)
+                for at, x in news:
+                    self.wfile.write(f"id: {at}\ndata: {json.dumps(x, ensure_ascii=False)}\n\n".encode("utf-8"))
+                if not news:
+                    self.wfile.write(b": \n\n")
+                self.wfile.flush()
+        except OSError:
+            pass
+        finally:
+            live.connect(sid, -1)
+
+    def _staff_events(self) -> None:
+        """상담원 페이지: 상담함이 바뀔 때마다 알린다. 내용은 화면이 다시 받아 간다."""
+        self._events_open()
+        at = -1
+        try:
+            while True:
+                v, news = live.staff_news(at)
+                self.wfile.write(f"data: {news}\n\n".encode() if v != at else b": \n\n")
+                self.wfile.flush()
+                at = v
+        except OSError:
+            pass
+
+    def _staff_post(self, body: dict) -> None:
+        sid, text = str(body.get("session") or ""), str(body.get("text") or "").strip()[:1000]
+        try:
+            if not SID.fullmatch(sid):
+                raise ValueError("상담 번호가 잘못됨")
+            if self.path == "/api/staff/accept":
+                return self._json(staff_accept(sid))
+            if self.path == "/api/staff/finish":
+                live.finish(sid)
+                return self._json({"ok": True})
+            if not text:
+                raise ValueError("답장이 비었습니다")
+            return self._json(staff_reply(sid, text))
+        except (KeyError, ValueError) as e:
+            self._json({"error": str(e)}, 400)
+
     def do_POST(self) -> None:
+        if not self._allowed():
+            return
         # JSON만 받는다: 다른 사이트가 이 주소로 몰래 보내는 요청(폼 전송)은 JSON 형식으로 보낼 수 없다.
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             return self._json({"error": "Content-Type은 application/json이어야 합니다"}, 415)
@@ -729,16 +1049,43 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수를 0으로
             attempts.clear()
             return self._json({"ok": True})
-        if self.path not in ("/api/chat", "/api/verify"):
+        if self.path not in ("/api/chat", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish"):
             return self._send(404, b"not found", "text/plain")
-        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-        text = (body.get("text") or "").strip()
+        size = self.headers.get("Content-Length") or "0"
+        if not size.isdecimal() or int(size) > MAX_BODY:
+            self.close_connection = True
+            return self._json({"error": "요청이 너무 큽니다"}, 413)
+        try:
+            body = json.loads(self.rfile.read(int(size)) or b"{}")
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            return self._json({"error": "요청이 잘못됨"}, 400)
+        if self.path.startswith("/api/staff/"):
+            return self._staff_post(body)
+        text = str(body.get("text") or "").strip()
+        if len(text) > MAX_TEXT:
+            return self._json({"error": f"한 번에 {MAX_TEXT:,}자까지 보낼 수 있습니다. 나눠서 보내 주세요."}, 400)
         sid = str(body.get("session") or "")
+        if live.status(sid) == "상담원" and self.path != "/api/chat":
+            return self._json({"error": "상담원이 상담하고 있어 이 버튼은 쓸 수 없습니다. 대화창에 적어 주세요."}, 400)
+        if self.path == "/api/pick":
+            try:
+                context, bank_id = body.get("context"), str(body.get("bank") or "")
+                if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid) or not isinstance(context, dict) or bank_id and bank_id not in task.banks()["banks"]:
+                    raise ValueError("요청이 잘못됨")
+                out = pick(sid, bank_id, str(body.get("name") or ""), context)
+                settle(sid)
+                return self._json(for_customer({**out, "sid": sid}))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
         if self.path == "/api/verify":
             try:
                 if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid):
                     raise ValueError("상담 번호(session)가 잘못됨")
-                return self._json(verify(sid, body))
+                out = verify(sid, body)
+                settle(sid)
+                return self._json(for_customer({**out, "sid": sid}))
             except ValueError as e:
                 return self._json({"error": str(e)}, 400)
         if not text or not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid):
@@ -747,18 +1094,16 @@ class Handler(BaseHTTPRequestHandler):
             bank_id = str(body.get("bank") or "")
             if bank_id and bank_id not in task.banks()["banks"]:
                 return self._json({"error": "모르는 은행입니다"}, 400)
-            if not body.get("stream"):
-                return self._json(chat(text, sid, bank_id))
+            if live.status(sid) == "상담원":
+                return self._json({"done": to_staff(sid, text)})
             self._stream(text, sid, bank_id)
-        except Exception as e:  # 오류를 그대로 보여 준다(가짜 답을 만들지 않는다)
-            msg = f"{type(e).__name__}: {e}"
-            auth = is_auth_error(e)
-            if auth:
-                msg = "Google Cloud 로그인이 만료됐습니다. 위의 'Google 로그인' 버튼으로 다시 로그인한 뒤 같은 말을 다시 보내 주세요.\n" + msg
+        except Exception as e:  # 가짜 답을 만들지 않는다. 고객에게는 답하지 못했다고만 하고, 까닭은 서버 기록과 상담원 페이지에 남긴다
+            print("답하지 못함:", f"{type(e).__name__}: {e}"[:1500], flush=True)
+            live.notify("auth" if is_auth_error(e) else "error")
             if getattr(self, "streaming", False):
-                self._line({"error": msg[:1500], "auth": auth})
+                self._line({"error": SORRY})
             else:
-                self._json({"error": msg[:1500], "auth": auth}, 502)
+                self._json({"error": SORRY}, 502)
 
     def _line(self, obj) -> None:
         self.wfile.write(json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8") + b"\n")
@@ -773,12 +1118,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
 
+        began, first = time.perf_counter(), []
+
         def emit(sentence: str) -> None:
+            first.append(time.perf_counter() - began)
             try:
                 self._line({"say": sentence})
             except OSError:   # 화면을 닫아도 답과 기록은 끝까지 만든다
                 pass
-        self._line({"done": chat(text, sid, bank_id, emit)})
+        out = chat(text, sid, bank_id, emit)
+        settle(sid, out, first[0] if first else None)
+        self._line({"done": for_customer({**out, "sid": sid})})
 
     def log_message(self, fmt, *args) -> None:
         print(self.address_string(), fmt % args, flush=True)
@@ -797,7 +1147,10 @@ def warm_up() -> None:
         if docs.chunks(a):
             docs.vectors(a)
             docs.search(a, None, "준비")
+    names.find("준비")
+    print("이름 가리기 모델:", "준비됨" if names.ready() else "없음. 규칙으로만 가린다 (rebuild/core/names.py를 실행하면 받는다)", flush=True)
     print("사기 확인 단계 검사:", ", ".join(fraud_check.check()) or "문제 없음", flush=True)
+    print("상품표 검사:", ", ".join(cases.check()) or "문제 없음", flush=True)
     print("고정 답 검사:", ", ".join(fixed.check()) or "문제 없음", flush=True)
     print(f"문서 검색 준비 {time.perf_counter() - start:.1f}초", flush=True)
 
