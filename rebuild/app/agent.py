@@ -25,10 +25,13 @@
 """
 
 import argparse
+import hmac
 import json
 import os
 import re
+import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import queue
@@ -673,38 +676,60 @@ def raw_turn(out: dict) -> dict:
 _details: dict[str, dict[int, dict]] = {}   # 상담마다 {몇 번째 말: AI 판단 과정}. 상담원 페이지에서만 본다. 서버를 끄면 사라진다
 _assist: dict[str, tuple[int, object]] = {}   # 상담마다 (몇 번째 말까지 본 것인지, 만드는 중이거나 만든 추천)
 _desk_lock = threading.Lock()
+_topics: dict[str, dict] = {}   # 상담마다 상담원 상담 중 이야기하는 업무와 사기 의심이 있었는지. 서버를 끄면 사라진다
 
 
 def look(turns: list[dict], text: str) -> dict:
     """상담원이 상담하는 동안 고객이 한 말의 용건. 담당을 바꾸지 않고 상담원에게 보여 주기만 한다. turns: 이 말 앞까지의 기록.
-    돌려주는 것: 담당(다른 용건일 때만), 업무(tasks.yaml의 이름), 사기 의심."""
+    돌려주는 것: 담당(다른 용건일 때만), 업무(tasks.yaml의 이름), 사기 의심, 갈래(이 말이 어느 담당의 이야기인지)."""
     state = turn.State(**turns[-1]["상태"]) if turns else turn.State()
     state.history = [{"role": r, "text": t[r]} for t in turns for r in ("고객", "상담") if t[r]]
     j = turn.judge(state, text)
     if j["answers"] is None:
-        return {"담당": None, "업무": None, "사기": False}
+        return {"담당": None, "업무": None, "사기": False, "갈래": None}
     d = turn.decide(state, j)
     if d["reason"] == "사기 의심":
-        return {"담당": "사기", "업무": None, "사기": True}
+        return {"담당": "사기", "업무": None, "사기": True, "갈래": "사기"}
     cat = top4_kb.name_of()[j["answers"]["category"]["choice"]]
     name = task.judge(text, state.history, category=cat)["업무"] if cat != "사기" else "none"
     known = name in task.cfg()["tasks"]
-    return {"담당": cat if known else d["category"] if d["category"] != state.current else None, "업무": name if known else None, "사기": False}
+    return {"담당": cat if known else d["category"] if d["category"] != state.current else None, "업무": name if known else None, "사기": False, "갈래": cat}
 
 
-def prepare(turns: list[dict], bank_id: str, name: str | None) -> dict:
-    """상담원 화면의 추천 답변·자료. 상담원 상담 중에 한 말이면 새 용건인지 먼저 보고, AI가 직접 할 수 있는 업무면 '맡기기'를 붙인다."""
+def _follow(topic: dict, new: dict) -> str | None:
+    """이야기하던 업무를 새 말에 맞춰 고친다. 다른 업무·사기·다른 담당 이야기로 넘어가면 바꾸고, 아니면 그대로 둔다."""
+    now = topic["업무"]
+    if new["업무"] or new["사기"] or now and new["갈래"] and new["갈래"] != task.info(now).get("cat", "일반"):
+        now = new["업무"]
+    topic.update({"업무": now, "사기": topic["사기"] or new["사기"]})
+    return now
+
+
+def prepare(turns: list[dict], bank_id: str, name: str | None, topic: dict | None = None) -> dict:
+    """상담원 화면의 추천 답변·자료. 상담원 상담 중에 한 말이면 새 용건인지 먼저 보고, AI가 직접 할 수 있는 업무면 '맡기기'를,
+    은행 앱에서 하는 업무면 '앱 안내'를 붙인다. topic: 이 상담에서 이야기하던 업무(_topics). '스마트폰으로 할게요'처럼 이어지는 말에 쓴다."""
     import assist
     i = next((i for i in range(len(turns) - 1, -1, -1) if turns[i]["고객"]), None)
     if i is None or turns[i].get("말한 이") != "고객":
         return assist.build(turns, bank_id, name)
     new = look(turns[:i], turns[i]["고객"])
-    name = new["업무"] or (None if new["담당"] else name)
-    out = {**assist.build(turns, bank_id, name, new["담당"]), "사기": new["사기"], "새 업무": None, "맡기기": None}
+    topic = {} if topic is None else topic
+    if "업무" not in topic:   # 상담원에게 처음 한 말이거나 서버를 다시 켰다. 앞말 3개까지(AI에게 한 말도)를 한꺼번에 다시 읽는다
+        topic.update({"업무": None, "사기": False})
+        old = [k for k in range(i) if turns[k]["고객"] and not turns[k]["고객"].startswith("(") and handoff.why(turns[k]) != handoff.ASKED][-3:]
+        with ThreadPoolExecutor(3) as pool:
+            for was in list(pool.map(lambda k: look(turns[:k], turns[k]["고객"]), old)):
+                _follow(topic, was)
+    now = _follow(topic, new)
+    name = now or (None if new["담당"] else name)
+    out = {**assist.build(turns, bank_id, name, new["담당"]), "사기": new["사기"], "새 업무": None, "맡기기": None, "앱 안내": None}
+    risky = topic["사기"] or task.blocked(turn.State(**turns[-1]["상태"]))
+    if now and not risky and task.app_card(bank_id, now):
+        out["앱 안내"] = {"업무": now, "이름": task.info(now)["name"], "앱": task.rules(bank_id)["app"]["name"]}
     if new["업무"]:
         info = task.info(name)
         out["새 업무"] = info["name"]
-        if info.get("ready") and task.case(bank_id, name)["how"] == "전화" and not task.blocked(turn.State(**turns[-1]["상태"]), info["kind"] != "조회"):
+        if info.get("ready") and task.case(bank_id, name)["how"] == "전화" and not topic["사기"] and not task.blocked(turn.State(**turns[-1]["상태"]), info["kind"] != "조회"):
             out["맡기기"] = {"업무": name, "이름": info["name"], "말": i}
     return out
 
@@ -717,7 +742,7 @@ def start_assist(sid: str, turns: list[dict]) -> None:
     with _desk_lock:
         if _assist.get(sid, (0,))[0] >= len(turns):
             return
-        job = _pool.submit(prepare, turns, work.bank or task.banks()["default"], name if name in task.cfg()["tasks"] else None)
+        job = _pool.submit(prepare, turns, work.bank or task.banks()["default"], name if name in task.cfg()["tasks"] else None, _topics.setdefault(sid, {}))
         _assist[sid] = (len(turns), job)
     job.add_done_callback(lambda _: live.notify())
 
@@ -729,7 +754,7 @@ def settle(sid: str, out: dict | None = None, first: float | None = None) -> Non
         with _desk_lock:
             while len(_details) >= MAX_SESSIONS and sid not in _details:
                 old = next(iter(_details))
-                _details.pop(old), _assist.pop(old, None)
+                _details.pop(old), _assist.pop(old, None), _topics.pop(old, None)
             _details.setdefault(sid, {})[len(turns) - 1] = {**{k: v for k, v in out.items() if k not in ("reply", "화면", "인계")}, "first": first or out["걸린 초"]}
     handed = bool(handoff.why(turns[-1]))
     live.said(sid, handed)
@@ -793,6 +818,30 @@ def staff_reply(sid: str, raw: str) -> dict:
     return {"ok": True}
 
 
+def offered(sid: str, what: str) -> dict | None:
+    """상담원 화면에 지금 보여 주고 있는 제안('맡기기' | '앱 안내')."""
+    job = _assist.get(sid, (0, None))[1]
+    return job.result().get(what) if job and job.done() and not job.exception() else None
+
+
+def staff_app(sid: str) -> dict:
+    """상담원이 고객 창에 앱 열기 버튼을 보낸다. 글과 버튼은 은행 규칙표에 확인해 둔 것만 쓴다."""
+    state, work, lock = session(sid)
+    with lock:
+        offer = offered(sid, "앱 안내")
+        bank_id = work.bank or task.banks()["default"]
+        card = task.app_card(bank_id, offer["업무"]) if offer and not task.blocked(state) else None
+        if not card:
+            raise ValueError("지금은 앱 안내를 보낼 수 있는 문의가 아닙니다")
+        text = f"{task.case(bank_id, offer['업무'])['guide']} 앱에서 하시려면 아래 버튼을 눌러 주세요."
+        live.tell(sid, text, card)
+        record = f"{text} [{offer['앱']} 앱 열기 버튼을 보냄]"
+        turn.add_reply(state, record)
+        history.save(sid, note(state, work, "", record, {}))
+    live.notify()
+    return {"ok": True}
+
+
 def staff_to_ai(sid: str) -> dict:
     """상담원이 고객의 마지막 문의를 AI에게 맡긴다. 화면에 보여 준 업무를 그대로 시작하므로 모델을 다시 부르지 않는다."""
     state, work, lock = session(sid)
@@ -800,8 +849,7 @@ def staff_to_ai(sid: str) -> dict:
         if live.status(sid) != "상담원":
             raise ValueError("상담 중인 상담이 아닙니다")
         turns = history.read(sid)["말"]
-        job = _assist.get(sid, (0, None))[1]
-        offer = job.result().get("맡기기") if job and job.done() and not job.exception() else None
+        offer = offered(sid, "맡기기")
         if not offer or any(t["고객"] for t in turns[offer["말"] + 1:]):   # 그 뒤에 고객이 다른 말을 했다
             raise ValueError("지금은 AI에게 맡길 수 있는 문의가 아닙니다")
         done = task.start(work, state, offer["업무"], turns[offer["말"]]["고객"], bank())
@@ -941,6 +989,11 @@ def source(sid: str) -> dict:
 
 # ---------------------------------------------------------------- HTTP
 PAGES = {"/": ("customer.html", "text/html"), "/staff": ("staff.html", "text/html"), "/common.css": ("common.css", "text/css"), "/common.js": ("common.js", "text/javascript")}
+ICONS = {"/icon-180.png", "/icon-512.png"}
+# 휴대폰(같은 와이파이)에 여는 것은 고객 페이지가 쓰는 주소뿐이다. 상담원 페이지, 상담 기록, 로그인은 이 PC에서만 열린다
+PHONE_GET = {"/", "/common.css", "/common.js", "/manifest.webmanifest", "/api/live", "/api/banks", "/api/virtual-customers", "/api/source", "/api/original"}
+PHONE_POST = {"/api/chat", "/api/verify", "/api/pick", "/api/virtual-reset"}
+PHONE_KEY = ROOT / "data" / "rebuild" / "phone_key.txt"
 SID = re.compile(r"[A-Za-z0-9-]{8,64}")
 MAX_BODY, MAX_TEXT = 64 * 1024, 1000   # 한 요청의 크기(바이트), 고객 말 한 번의 글자 수
 LOCAL = {"127.0.0.1", "localhost"}
@@ -951,6 +1004,8 @@ SORRY = "지금은 답변을 드리지 못했습니다. 잠시 뒤 같은 말을
 
 
 class Handler(BaseHTTPRequestHandler):
+    start_url = "/"
+
     def _send(self, code: int, body: bytes, ctype: str) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -988,6 +1043,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in PAGES:
                 name, kind = PAGES[u.path]
                 self._send(200, (APP / name).read_bytes(), kind + "; charset=utf-8")
+            elif u.path in ICONS:
+                self._send(200, (APP / u.path[1:]).read_bytes(), "image/png")
+            elif u.path == "/manifest.webmanifest":   # 홈 화면에 추가했을 때의 이름, 아이콘, 첫 주소
+                self._send(200, json.dumps({"name": "FinBridge 상담", "short_name": "FinBridge", "lang": "ko", "start_url": self.start_url, "scope": "/", "display": "standalone",
+                                            "background_color": "#eef2f7", "theme_color": "#2a55c3", "icons": [{"src": p, "sizes": f"{n}x{n}", "type": "image/png"} for p, n in (("/icon-180.png", 180), ("/icon-512.png", 512))]},
+                                           ensure_ascii=False).encode("utf-8"), "application/manifest+json; charset=utf-8")
             elif u.path == "/api/live":
                 self._live(q["id"][0])
             elif u.path == "/api/staff/events":
@@ -1085,6 +1146,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("상담 번호가 잘못됨")
             if self.path == "/api/staff/accept":
                 return self._json(staff_accept(sid))
+            if self.path == "/api/staff/app":
+                return self._json(staff_app(sid))
             if self.path == "/api/staff/to-ai":
                 return self._json(staff_to_ai(sid))
             if self.path == "/api/staff/finish":
@@ -1112,7 +1175,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수를 0으로
             attempts.clear()
             return self._json({"ok": True})
-        if self.path not in ("/api/chat", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish", "/api/staff/to-ai"):
+        if self.path not in ("/api/chat", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish", "/api/staff/to-ai", "/api/staff/app"):
             return self._send(404, b"not found", "text/plain")
         size = self.headers.get("Content-Length") or "0"
         if not size.isdecimal() or int(size) > MAX_BODY:
@@ -1197,6 +1260,48 @@ class Handler(BaseHTTPRequestHandler):
         print(self.address_string(), fmt % args, flush=True)
 
 
+class PhoneHandler(Handler):
+    """같은 와이파이의 휴대폰에서 여는 고객 페이지. 접속 키가 든 주소로 한 번 열면 쿠키로 기억한다."""
+    key = ""
+    fresh = False
+
+    def _allowed(self) -> bool:
+        u = urllib.parse.urlsplit(self.path)
+        host, origin = self.headers.get("Host") or "", self.headers.get("Origin")
+        cookie = re.search(r"(?:^|;\s*)fb_key=([A-Za-z0-9]+)", self.headers.get("Cookie") or "")
+        given = (urllib.parse.parse_qs(u.query).get("k") or [""])[0]
+        known = hmac.compare_digest((cookie[1] if cookie else "").encode(), self.key.encode())
+        self.fresh = u.path == "/" and self.command == "GET" and hmac.compare_digest(given.encode(), self.key.encode())
+        ours = host == "%s:%d" % self.server.server_address[:2] and (not origin or urllib.parse.urlsplit(origin).netloc == host)
+        path = u.path in (PHONE_POST if self.command == "POST" else PHONE_GET)
+        if ours and self.key and (path and (known or self.fresh) or u.path in ICONS and self.command == "GET"):
+            return True
+        self.close_connection, self.fresh = True, False
+        self._send(403, "접속 키가 든 주소로 열어 주세요.".encode("utf-8"), "text/plain; charset=utf-8")
+        return False
+
+    def end_headers(self) -> None:
+        if self.fresh:
+            self.send_header("Set-Cookie", f"fb_key={self.key}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax")
+        super().end_headers()
+
+    def log_message(self, fmt, *args) -> None:
+        super().log_message("%s", (fmt % args).replace(self.key, "***") if self.key else fmt % args)
+
+
+def phone_server(port: int, ip: str | None = None) -> ThreadingHTTPServer:
+    """이 PC의 와이파이 주소에만 연다. 키는 처음 한 번 만들어 data/에 두고 계속 쓴다."""
+    if ip is None:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))   # 실제로 보내지 않는다. 바깥으로 나갈 때 쓰는 주소만 알아낸다
+            ip = s.getsockname()[0]
+    if not PHONE_KEY.exists():
+        PHONE_KEY.parent.mkdir(parents=True, exist_ok=True)
+        PHONE_KEY.write_text("".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(10)), encoding="utf-8")
+    key = PHONE_KEY.read_text(encoding="utf-8").strip()
+    return ThreadingHTTPServer((ip, port), type("Phone", (PhoneHandler,), {"key": key, "start_url": f"/?k={key}"}))
+
+
 def warm_up() -> None:
     """첫 질문이 느리지 않게 검색 자료, 로그인, 모델 연결을 미리 준비한다. 실패해도 상담 때 다시 연결한다."""
     def connect() -> None:
@@ -1222,12 +1327,20 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8766)
     ap.add_argument("--gemini-api", choices=["vertex", "dev"], help="이번 실행만 Gemini 부르는 방식을 바꾼다")
+    ap.add_argument("--phone", type=int, metavar="포트", help="같은 와이파이의 휴대폰에서 고객 페이지를 열 수 있게 한다(예: 8770)")
     a = ap.parse_args()
     global GEMINI_API_OVERRIDE
     GEMINI_API_OVERRIDE = a.gemini_api
     missing = [k for k in KEYS if not os.environ.get(k)]
     print(f"http://127.0.0.1:{a.port}  Gemini: {gemini_api()}" + (f"  (없는 환경 변수: {missing})" if missing else ""), flush=True)
     threading.Thread(target=warm_up, daemon=True).start()
+    if a.phone:
+        try:
+            phone = phone_server(a.phone)
+            threading.Thread(target=phone.serve_forever, daemon=True).start()
+            print("휴대폰용 고객 페이지: http://%s:%d/?k=<data/rebuild/phone_key.txt의 키>" % phone.server_address[:2], flush=True)
+        except OSError as e:
+            print("휴대폰용 주소를 열지 못함:", e, flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 
 

@@ -61,8 +61,8 @@
 **한도 올리기가 전화로 안 되는 근거**
 
 - 하나은행: 올리기는 실명확인이 필요해 스마트폰뱅킹과 영업점에서만 된다([FAQ](https://www.kebhana.com/cont/customer/customer01/index,1,list,8.jsp)). 낮추기는 ARS로도 된다.
-- 국민은행: 폰뱅킹 한도 올리기는 영업점에서만, 낮추기는 영업점과 폰뱅킹에서 된다([FAQ](https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1051&bbsMode=view), 작성 시기 표시 없음).
-- 우리은행: 텔레뱅킹 한도는 올리기와 낮추기 모두 영업점에서만 된다([텔레뱅킹 안내](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009)).
+- 국민은행: 폰뱅킹 한도 올리기는 영업점에서만, 낮추기는 영업점과 폰뱅킹에서 된다([FAQ](https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1051&bbsMode=view), 작성 시기 표시 없음). 인터넷·스마트뱅킹 한도는 KB스타뱅킹 앱에서 올릴 수 있다([KB의 생각](https://kbthink.com/life/daily/transfer-limit.html), 2026-03-09).
+- 우리은행: 텔레뱅킹 한도는 올리기와 낮추기 모두 영업점에서만 된다([텔레뱅킹 안내](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009)). 인터넷·스마트뱅킹 한도는 우리WON뱅킹 앱에서 올릴 수 있다([FAQ](https://spot.wooribank.com/pot/Dream?withyou=CQCCS0002&cc=c006332%3Ac009215&questionid=KNOW0000000188&DetailCategoryid=NODE0000000685)).
 - 신한은행: 영업점에서 신청하거나, 실명확인과 본인인증 뒤 전자적 장치로 신청할 수 있다([약관, 2020-12-10 시행](https://img.shinhan.com/sbank2016/yak/20060418001400000012LC000030.PDF)).
 
 보이스피싱 피해는 고객센터 전화로 지급정지를 신청할 수 있지만, 정지를 푸는 것은 영업점에서만 된다([KB 안내](https://kbthink.com/fraud/voice-phishing-recovery.html)).

@@ -24,10 +24,10 @@ def desk(monkeypatch, tmp_path):
     monkeypatch.setattr(live, "FILE", tmp_path / "live.json")
     for name, value in (("_rows", None), ("_box", {}), ("_open", {}), ("_version", 0)):
         monkeypatch.setattr(live, name, value)
-    for name in ("_sessions", "_locks", "_works", "_details", "_assist"):
+    for name in ("_sessions", "_locks", "_works", "_details", "_assist", "_topics"):
         monkeypatch.setattr(agent, name, {})
     monkeypatch.setattr(assist, "build", lambda turns, bank, name=None, agent=None: {"추천": [], "자료": [], "문의": assist.question(turns), "업무": name, "담당": agent})
-    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": None, "사기": False})
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": None, "사기": False, "갈래": None})
     return agent
 
 
@@ -83,7 +83,7 @@ def test_accept_twice_joins_once_and_state_survives_restart(desk, monkeypatch):
 def test_restart_keeps_bank_and_talk(desk, monkeypatch):
     desk.session(SID)[1].bank = "woori"
     turn("까닭")
-    for name in ("_sessions", "_locks", "_works", "_details", "_assist"):
+    for name in ("_sessions", "_locks", "_works", "_details", "_assist", "_topics"):
         monkeypatch.setattr(agent, name, {})
     state, work, _ = desk.session(SID)
     assert work.bank == "woori" and state.current == "대출" and not work.verified()
@@ -138,7 +138,7 @@ def test_customer_error_does_not_show_the_cause(desk, url, monkeypatch):
 # ---------------------------------------------------------------- 상담원 상담 중 다른 문의 → AI에게 맡기기
 def asks(desk, monkeypatch, text, name=None, cat="일반", fraud=False):
     """상담원이 받은 상담에서 고객이 말했고 추천 준비까지 끝난 것처럼 한다."""
-    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": cat, "업무": name, "사기": fraud})
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": cat, "업무": name, "사기": fraud, "갈래": cat})
     desk.to_staff(SID, text)
     wait([agent._assist[SID][1]])
     return desk.desk_talk(SID)["도움"]
@@ -186,6 +186,52 @@ def test_no_handing_over_after_fraud_or_a_newer_message(desk, monkeypatch):
     assert asks(desk, monkeypatch, "잔액 알려 주세요", "balance")["맡기기"] is None
 
 
+# ---------------------------------------------------------------- 은행 앱에서 하는 업무 → 앱 열기 버튼
+def test_staff_sends_app_button(desk, monkeypatch):
+    turn("까닭")
+    desk.staff_accept(SID)
+    asks(desk, monkeypatch, "이체 한도 늘리고 싶어요", "limit_raise")
+    help_ = asks(desk, monkeypatch, "스마트폰 뱅킹에서 할게요", None, None)   # 이어지는 말에도 버튼이 남는다
+    assert help_["앱 안내"] == {"업무": "limit_raise", "이름": "이체 한도 올리기", "앱": "하나원큐"} and help_["업무"] == "limit_raise"
+    desk._topics.clear(), desk._assist.clear()   # 서버를 다시 켰다
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": "limit_raise" if "한도" in text else None, "사기": False, "갈래": None})
+    desk.desk_talk(SID)
+    wait([agent._assist[SID][1]])
+    assert desk.desk_talk(SID)["도움"]["앱 안내"]
+    desk.staff_app(SID)
+    msg = live.customer_news(SID, 0)[-1][1]
+    link = next(c for c in msg["화면"]["createSurface"]["components"] if c["component"] == "AppLink")
+    assert msg["kind"] == "msg" and (link["name"], link["ios"], link["android"]) == ("하나원큐", "6743190232", "com.hanabank.oqf")
+    assert desk.history.read(SID)["말"][-1]["상담"].endswith("[하나원큐 앱 열기 버튼을 보냄]") and live.status(SID) == "상담원"
+
+
+def test_app_button_after_talking_to_ai_first(desk, monkeypatch):
+    turn(None, "이체 한도 올려 주세요")   # AI에게 먼저 물었다
+    turn(agent.handoff.ASKED, "상담원 바꿔 주세요")
+    desk.staff_accept(SID)
+    monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": "limit_raise" if "한도" in text else None, "사기": False, "갈래": None})
+    desk.to_staff(SID, "스마트폰 뱅킹에서 할게요")
+    wait([agent._assist[SID][1]])
+    assert desk.desk_talk(SID)["도움"]["앱 안내"]["앱"] == "하나원큐"
+
+
+def test_no_app_button_when_unconfirmed_or_risky(desk, monkeypatch):
+    turn("까닭")
+    desk.staff_accept(SID)
+    work = desk.session(SID)[1]
+    for bank_id in ("shinhan", "nonghyup", "im"):   # 앱으로 된다는 공식 안내를 찾지 못한 은행
+        work.bank = bank_id
+        assert asks(desk, monkeypatch, "이체 한도 늘리고 싶어요", "limit_raise")["앱 안내"] is None
+    work.bank = "hana"
+    assert asks(desk, monkeypatch, "이체 한도 늘리고 싶어요", "limit_raise")["앱 안내"]
+    assert asks(desk, monkeypatch, "대출 서류는요?", None, "대출")["앱 안내"] is None   # 다른 이야기로 넘어갔다
+    asks(desk, monkeypatch, "검찰이 한도를 올리래요", None, "사기", True)
+    assert asks(desk, monkeypatch, "이체 한도 늘려 주세요", "limit_raise")["앱 안내"] is None   # 사기 의심 뒤에는 보내지 않는다
+    assert asks(desk, monkeypatch, "잔액 알려 주세요", "balance")["맡기기"] is None
+    with pytest.raises(ValueError):
+        desk.staff_app(SID)
+
+
 def test_message_after_staff_finished_goes_to_ai(desk):
     turn("까닭")
     assert desk.to_staff(SID, "여보세요") is None
@@ -200,10 +246,10 @@ def test_look_reads_new_request(monkeypatch):
     before = [{"고객": "대출이 왜 거절됐어요?", "상담": "AI 답", "상태": {k: v for k, v in agent.turn.State(current="대출").to_dict().items() if k != "history"}}]
     real = agent.look
     monkeypatch.setattr(agent.task, "judge", lambda text, history, category: {"업무": "limit_check" if category == "일반" else "none"})
-    for judged, want in ((answers(ids["일반"], 0.9), {"담당": "일반", "업무": "limit_check", "사기": False}),
-                         (answers(ids["대출"], 0.1), {"담당": None, "업무": None, "사기": False}),
-                         (answers(ids["일반"], 0.9, 0.9), {"담당": "사기", "업무": None, "사기": True}),
-                         ({"answers": None}, {"담당": None, "업무": None, "사기": False})):
+    for judged, want in ((answers(ids["일반"], 0.9), {"담당": "일반", "업무": "limit_check", "사기": False, "갈래": "일반"}),
+                         (answers(ids["대출"], 0.1), {"담당": None, "업무": None, "사기": False, "갈래": "대출"}),
+                         (answers(ids["일반"], 0.9, 0.9), {"담당": "사기", "업무": None, "사기": True, "갈래": "사기"}),
+                         ({"answers": None}, {"담당": None, "업무": None, "사기": False, "갈래": None})):
         monkeypatch.setattr(agent.turn, "judge", lambda state, text, j=judged: j)
         assert real(before, "이체 한도가 얼마예요?") == want
 
@@ -312,3 +358,45 @@ def test_other_loan_kinds_are_left_out():
     assert skip.search("전세자금대출 상품설명서") and skip.search("주택담보대출 상품설명서")
     assert not skip.search("BEST 신용대출") and not skip.search("가계대출 상품설명서")
     assert assist.other_kinds([talk("대출받고 싶어요")]) is None
+
+
+# ---------------------------------------------------------------- 휴대폰(같은 와이파이)
+@pytest.fixture
+def phone(desk, monkeypatch, tmp_path):
+    monkeypatch.setattr(agent, "PHONE_KEY", tmp_path / "phone_key.txt")
+    server = agent.phone_server(0, "127.0.0.1")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", (tmp_path / "phone_key.txt").read_text(encoding="utf-8")
+    server.shutdown()
+
+
+def code(url, data=None, **headers):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data, {"Content-Type": "application/json", **headers}), timeout=10) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def test_phone_needs_the_key(phone):
+    url, key = phone
+    for path in ("/", "/?k=wrong", "/?k=", "/api/banks", "/api/banks?k=" + key):
+        assert code(url + path)[0] == 403
+    status, headers, page = code(url + "/?k=" + key)
+    assert status == 200 and "HttpOnly" in headers["Set-Cookie"] and b"FinBridge" in page
+    ok = {"Cookie": "fb_key=" + key}
+    assert code(url + "/api/banks", **ok)[0] == 200
+    assert json.loads(code(url + "/manifest.webmanifest", **ok)[2])["start_url"] == "/?k=" + key
+    assert code(url + "/icon-180.png")[0] == 200
+
+
+def test_phone_opens_only_the_customer_page(phone):
+    url, key = phone
+    ok = {"Cookie": "fb_key=" + key}
+    for path in ("/staff", "/api/staff/list", "/api/staff/events", "/api/staff/talk?id=" + SID, "/api/history", "/api/auth", "/api/config", "/api/loan-cases", "/api/kb/top4"):
+        assert code(url + path, **ok)[0] == 403, path
+    for path in ("/api/staff/accept", "/api/staff/reply", "/api/staff/finish", "/api/staff/to-ai", "/api/staff/app", "/api/auth/login", "/api/auth/cancel"):
+        assert code(url + path, b"{}", **ok)[0] == 403, path
+    assert code(url + "/api/banks", Host="evil.example", **ok)[0] == 403
+    assert code(url + "/api/chat", b"{}", Origin="https://evil.example", **ok)[0] == 403
+    assert code(url + "/api/chat", b"{}", **ok)[0] == 400

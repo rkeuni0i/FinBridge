@@ -45,7 +45,7 @@ def bank_case(bank: str, name: str | None) -> dict | None:
         return None
     b = task.rules(bank)
     src = b["sources"].get(c.get("src"), {})
-    text = " ".join(x for x in (f"처리 방법: {c['how']}.", c.get("say"), c.get("guide"), f"ARS 메뉴나 번호: {c['path']}." if c.get("path") else "",
+    text = " ".join(x for x in (f"처리 방법: {c['how']}.", c.get("say"), c.get("guide"), f"앱에서 할 때: {c['app']}" if c.get("app") else "", f"ARS 메뉴나 번호: {c['path']}." if c.get("path") else "",
                                 f"이용 시간: {c['hours']}." if c.get("hours") else "", f"참고: {c['note']}." if c.get("note") else "",
                                 f"상담원 상담 시간: {b['agent']}." if b.get("agent") else "") if x)
     return {"id": f"bank:{bank}.{name}", "title": f"{b['name']} {c['case']}", "text": text, "url": src.get("url"), "from": src.get("name") or "은행별 업무표"}

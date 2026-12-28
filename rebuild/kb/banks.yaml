@@ -4,6 +4,7 @@
 # ask = 아직 분명하지 않아 은행에 직접 물어볼 질문, look = 찾아본 곳과 알게 된 것. 문서의 '직접 확인할 곳'에 나온다.
 # cats에 여러 개를 적으면 문서의 각 카테고리에 똑같이 나온다. tasks는 챗봇 업무 이름(tasks.yaml)과 이어 준다.
 # items(대출 조회)는 그 은행 전화 조회 메뉴에 이름이 있는 항목만 적는다. 없는 항목을 물으면 상담원에게 연결한다. item_hours는 평일 이용 시간.
+# app(은행)은 공식 앱의 이름과 스토어 번호, app(업무)은 앱에서 할 때의 준비물이다. 앱으로 된다고 공식 안내에 적힌 업무에만 app을 적고, 그때만 채팅에 앱 열기 버튼이 나온다.
 # src가 user면 공식 페이지가 아니라 사용자가 확인해 준 내용이다.
 # 2026-12-22에 공식 페이지를 직접 읽고 옮겼고, 12-23에 원문을 다시 받아 항목마다 대조했다. 신한·아이엠 약관은 12-28에 가장 새 판으로 바꿨다. 이용 시간과 코드는 은행이 바꿀 수 있다.
 # 화면에 보이는 글만 쓴다. 페이지 소스에 주석으로 남은 글은 은행이 지운 내용이다.
@@ -13,6 +14,7 @@ banks:
   hana:
     name: 하나은행
     tel: "1588-1111, 1599-1111"
+    app: {name: 하나원큐, ios: "6743190232", android: com.hanabank.oqf}   # 12-28 확인. 옛 앱(com.kebhana.hanapush)은 종료 예정
     agent: "24시간(예·적금, 기업, 퇴직연금, 펀드 상담은 평일 9~18시)"
     sources:
       code: {name: 폰뱅킹 서비스코드, url: "https://www.kebhana.com/cont/info/info02/info0205/index.jsp"}
@@ -35,7 +37,7 @@ banks:
       - {cats: [일반], case: 지로·국세·지방세·등록금 납부, how: 전화, path: "5 → 3", hours: 항목마다 다름, src: code}
       - {cats: [일반], case: 주소·전화번호 변경, how: 전화, path: "5 → 4 → 1", hours: 평일 9~18시, src: code, tasks: [info_change]}
       - {cats: [일반, 사기], case: 이체 한도 낮추기, how: 전화, path: "5 → 4 → 2 → 2", src: limit, tasks: [limit_lower]}
-      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "영업점이나 하나은행 앱(스마트폰뱅킹)에서 신청하시면 됩니다.", note: "한도 안내에는 영업점, 자주 묻는 질문에는 스마트폰뱅킹도 나옴", src: faq, tasks: [limit_raise]}
+      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "영업점이나 하나은행 앱(스마트폰뱅킹)에서 신청하시면 됩니다.", app: "실명확인이 필요합니다.", note: "한도 안내에는 영업점, 자주 묻는 질문에는 스마트폰뱅킹도 나옴", src: faq, tasks: [limit_raise]}
       - {cats: [일반], case: 이체 한도 확인, how: 전화, note: 메뉴 번호는 공식 코드표에 없음, src: user, tasks: [limit_check]}
       - {cats: [일반], case: 폰뱅킹 가입, how: 방문·앱, guide: "영업점이나 비대면 계좌개설로 신청하시면 됩니다.", src: join}
       - {cats: [일반], case: 폰뱅킹 해지, how: 전화, path: "5427", note: 이용자 비밀번호와 보안매체가 필요함, src: join}
@@ -58,11 +60,13 @@ banks:
       - {cats: [사기, 일반], case: 상담원을 통한 사고신고, how: 전화, path: "# → 0", hours: 24시간, src: code}
   kookmin:
     name: 국민은행
+    app: {name: KB스타뱅킹, ios: "373742138", android: com.kbstar.kbbank}
     tel: "1588-9999, 1599-9999, 1644-9999"
     agent: "영업일 9~18시(예금·대출·인터넷뱅킹 상담과 사고신고는 24시간)"
     sources:
       # 이 주소는 바로 열면 "없는 페이지"가 나온다. 국민은행 모바일 홈페이지를 먼저 연 뒤에 열린다(2026-12-23 확인).
       code: {name: "고객상담센터 ARS 이용안내(모바일 홈페이지를 거쳐야 열림)", url: "https://obank.kbstar.com/quics?page=C021693"}
+      raise: {name: KB의 생각(이체한도 늘리기), url: "https://kbthink.com/life/daily/transfer-limit.html"}
       limit: {name: 자주 묻는 질문(폰뱅킹 한도), url: "https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1051&bbsMode=view"}
       deposit: {name: 자주 묻는 질문(예금 가입), url: "https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1047&bbsMode=view"}
       join: {name: 자주 묻는 질문(폰뱅킹 신청), url: "https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1052&bbsMode=view"}
@@ -82,7 +86,7 @@ banks:
       - {cats: [일반], case: 정기예금·적금 가입, how: 전화, say: "정기예금과 적금 가입은 전화로 할 수 있습니다. 해지도 되는지는 공식 안내에서 확인하지 못했습니다.", note: "입출금 통장이 있으면 폰뱅킹 가입과 상관없이 됨. 일부 상품 제외, 입출금 통장과 펀드는 안 됨. 해지는 안내에 없음", src: deposit, tasks: [deposit_account], look: "가입은 자주 묻는 질문에 있고, ARS 코드표에는 예금 해지 메뉴가 없다", ask: "정기예금·적금 해지도 상담원 전화로 할 수 있나요?"}
       - {cats: [일반], case: 이체 한도 확인, how: 전화, path: "5611", hours: 24시간, src: code, tasks: [limit_check]}
       - {cats: [일반, 사기], case: 이체 한도 낮추기, how: 전화, path: "5621", hours: 24시간, note: "자주 묻는 질문에는 962로 나옴. ARS 코드표를 따름", src: code, tasks: [limit_lower]}
-      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "신분증을 가지고 영업점에 방문해 신청하시면 됩니다.", note: "폰뱅킹 한도 기준", src: limit, tasks: [limit_raise]}
+      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "인터넷·스마트뱅킹 한도는 KB스타뱅킹 앱에서 올리실 수 있습니다. 폰뱅킹 한도는 신분증을 가지고 영업점에 방문해 신청하시면 됩니다.", app: "신분증과 본인 명의 계좌가 필요하고, 신분증과 얼굴을 촬영합니다.", note: "보안카드를 쓰면 1일 1천만 원까지", src: raise, tasks: [limit_raise]}   # 폰뱅킹 한도는 src limit, 앱은 2026-03-09 글
       - {cats: [일반, 사기], case: 입출금 통지 신청·번호 변경, how: 전화, path: "522", hours: 24시간, src: code}
       - {cats: [일반], case: 휴대폰번호 등록·변경, how: 전화, path: "0 → 1", say: "휴대폰번호 등록과 변경은 전화로 할 수 있습니다. 주소 변경도 되는지는 공식 안내에서 확인하지 못했습니다.", note: 주소 변경은 안내에 없음, src: phone, tasks: [info_change], look: "안내에는 휴대폰번호만 나온다", ask: "집 주소 변경도 상담원 전화로 할 수 있나요?"}
       - {cats: [일반], case: 폰뱅킹 가입, how: 방문·앱, guide: "신분증, 출금계좌 통장, 도장을 가지고 영업점에서 본인이 신청하시면 됩니다.", src: join}
@@ -107,10 +111,12 @@ banks:
   woori:
     name: 우리은행
     tel: "1588-5000, 1599-5000, 1533-5000"
+    app: {name: 우리WON뱅킹, ios: "1470181651", android: com.wooribank.smart.npib}
     agent: "평일 9~18시(사고신고는 24시간)"
     sources:
       code: {name: 텔레뱅킹 서비스코드, url: "https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009"}
       lost: {name: 사고신고 안내, url: "https://spot.wooribank.com/pot/Dream?withyou=CQACR0001"}
+      raise: {name: 자주 묻는 질문(이체 한도 증액), url: "https://spot.wooribank.com/pot/Dream?withyou=CQCCS0002&cc=c006332%3Ac009215&questionid=KNOW0000000188&DetailCategoryid=NODE0000000685"}
       deposit: {name: 전화로 가입하는 상품, url: "https://spib.wooribank.com/pib/Dream?withyou=PSDEP0147"}
       close: {name: 예금·적금 해지 안내, url: "https://spot.wooribank.com/pot/Dream?__STEP=1&withyou=CQCCS0095"}
       privacy: {name: 개인정보 처리방침, url: "https://spot.wooribank.com/pot/Dream?withyou=CQSCT0051"}
@@ -122,7 +128,7 @@ banks:
       - {cats: [일반, 사기], case: "거래내역 조회(입금 확인)", how: 전화, path: "입출금 113, 무통장 입금 112", hours: 24시간, src: code, tasks: [history, deposit_sender]}
       - {cats: [일반], case: 이체 한도 확인, how: 전화, path: "118", hours: 24시간, src: code, tasks: [limit_check]}
       - {cats: [일반, 사기], case: 이체 한도 낮추기, how: 방문·앱, guide: "우리은행은 텔레뱅킹 한도를 낮추실 때도 영업점에 방문해 신청하셔야 합니다.", src: code, tasks: [limit_lower]}
-      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "영업점에 방문해 신청하시면 됩니다.", src: code, tasks: [limit_raise]}
+      - {cats: [일반], case: 이체 한도 올리기, how: 방문·앱, guide: "인터넷·스마트뱅킹 한도는 우리WON뱅킹 앱에서 올리실 수 있습니다. 텔레뱅킹 한도는 영업점에 방문해 신청하시면 됩니다.", app: "본인 휴대폰과 신분증이 필요하고, 신분증 촬영과 안면인식을 합니다.", note: "보안카드를 쓰면 올리려는 한도에 따라 OTP로 바꿔야 할 수 있음", src: raise, tasks: [limit_raise]}   # 텔레뱅킹 한도는 src code
       - {cats: [일반], case: 송금, how: 전화, path: "우리은행 211, 다른 은행 212", hours: 24시간, src: code, tasks: [transfer]}
       - {cats: [일반], case: 예약이체, how: 전화, path: "213, 214", hours: 24시간, src: code}
       - {cats: [일반, 사기], case: 예약이체 조회·취소, how: 전화, path: "217", hours: "8~22시", note: "지연이체는 처리 예정 시간 30분 전까지 취소", src: code}

@@ -316,6 +316,17 @@ def test_bank_table_is_complete():
 
 
 @pytest.mark.parametrize("bank_id", list(BANKS))
+def test_app_button_only_with_official_source(bank_id):
+    b, w = BANKS[bank_id], task.Work(bank=bank_id)
+    r = task.start(w, turn.State(current="일반"), "limit_raise", "한도 올려 주세요", BANK)
+    assert bool(r.view) == (bank_id in ("hana", "kookmin", "woori"))
+    if r.view:
+        assert b["app"]["ios"].isdigit() and "앱" in r.reply and b["sources"][task.case(bank_id, "limit_raise")["src"]]["url"]
+    risky = task.start(task.Work(bank=bank_id), turn.State(current="일반", visited=["사기"]), "limit_raise", "한도 올려 주세요", BANK)
+    assert risky.view is None and risky.action == "상담원"
+
+
+@pytest.mark.parametrize("bank_id", list(BANKS))
 def test_every_task_follows_the_bank_rule(bank_id):
     for name, t in task.cfg()["tasks"].items():
         w, st = task.Work(bank=bank_id), turn.State(current=t.get("cat", "일반"))

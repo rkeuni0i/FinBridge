@@ -201,6 +201,16 @@ def human(work: Work, say: str, why: str) -> Result:
     return Result(f"{say} 상담원에게 연결해 드리겠습니다.", action="상담원", why=why)
 
 
+def app_card(bank_id: str, name: str) -> dict | None:
+    """그 업무를 은행 앱에서 하도록 앱을 여는 화면. 앱으로 된다고 공식 안내에서 확인한 은행만 있다."""
+    b, c = rules(bank_id), case(bank_id, name)
+    if not c.get("app") or not b.get("app"):
+        return None
+    v = a2ui.View()
+    return v.done(v.card(v.text(f"{b['name']} {c['case']}", "title"), v.text(c["app"]), v.app_link(**b["app"]),
+                         v.text("앱 스토어의 공식 앱 화면이 열립니다. 앱이 있으면 거기서 '열기'를 누르고, 앱 안에서 이체 한도 메뉴를 찾아 주세요.", "caption")))
+
+
 def guide(work: Work, name: str, head: str = "", brief: bool = False) -> Result:
     """직접 처리하지 않는 업무. 은행 규칙표에 적힌 것만 말하고, 확인하지 못한 것은 상담원에게 넘긴다.
     brief: 방법은 고정 답이 이미 말했으므로 전화번호와 상담원 연결만 말한다."""
@@ -208,7 +218,7 @@ def guide(work: Work, name: str, head: str = "", brief: bool = False) -> Result:
     work.stop()
     old = f" {b['caution']}" if b.get("caution") and c.get("src") == "terms" else ""
     if c["how"] == "방문·앱":
-        return Result(f"{head}{josa(what, '은', '는')} 전화로 처리해 드릴 수 없는 업무입니다. {c['guide']}{old} 다른 도움이 필요하시면 말씀해 주세요.", action="안내")
+        return Result(f"{head}{josa(what, '은', '는')} 전화로 처리해 드릴 수 없는 업무입니다. {c['guide']}{old} 다른 도움이 필요하시면 말씀해 주세요.", action="안내", view=app_card(work.bank, name))
     if c["how"] == "전화":
         ars = " ".join(x for x in ((f"전화번호는 {c['path']}입니다." if re.fullmatch(r"\d{4}-\d{4}(, \d{4}-\d{4})*", c["path"]) else f"ARS 메뉴는 '{c['path']}'입니다.") if c.get("path") else "", f"이용 시간은 {c['hours']}입니다." if c.get("hours") else "") if x)
         return Result((f"{head}{'' if brief else c.get('say') or josa(what, '은', '는') + ' 전화로 처리할 수 있는 업무입니다.'}{old} {ars + ' ' if ars else ''}이어서 처리해 드릴 상담원에게 연결해 드리겠습니다."

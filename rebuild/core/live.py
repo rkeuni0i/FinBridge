@@ -75,11 +75,12 @@ def accept(sid: str) -> bool:
         return True
 
 
-def tell(sid: str, text: str) -> None:
+def tell(sid: str, text: str, view: dict | None = None) -> None:
+    """view: 글 아래에 보여 줄 화면 조각(A2UI)."""
     with _cond:
         if _all().get(sid, {}).get("상태") != "상담원":
             raise ValueError("먼저 상담을 받아야 답장할 수 있습니다")
-        _box.setdefault(sid, []).append({"kind": "msg", "text": text})
+        _box.setdefault(sid, []).append({"kind": "msg", "text": text, **({"화면": view} if view else {})})
         _all()[sid]["마지막"] = now()
         _changed()
 

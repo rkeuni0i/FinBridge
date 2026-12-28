@@ -65,6 +65,7 @@ body:not(.customer) .msg.bot.sel { border-color:var(--accent); }
 .view .body { font-size:14px; }
 .view button { min-height:40px; border:1px solid #b9cbed; background:#fff; color:var(--accent); border-radius:11px; padding:8px 14px; cursor:pointer; font-weight:600; font-size:14px; }
 .view button:hover { background:var(--accent-soft); } .view button:disabled { opacity:.55; cursor:default; } .view button.picked { background:var(--accent); color:#fff; opacity:1; }
+.view .applink { display:inline-flex; align-items:center; min-height:40px; background:var(--accent); color:#fff; border-radius:11px; padding:8px 14px; font-weight:600; font-size:14px; text-decoration:none; } .view .applink:hover { filter:brightness(1.08); }
 .view .vcard button { align-self:flex-start; } .view > .col > .col > button { text-align:left; }
 .view table { font-size:13.5px; } .view td, .view th { padding:7px 6px; } .view td:not(:first-child) { font-variant-numeric:tabular-nums; } .view table:not(.plain) td:not(:first-child) { white-space:nowrap; } .view table.plain td:first-child { color:var(--sub); white-space:nowrap; width:74px; }
 .view .vtable b { font-size:13px; }
@@ -202,7 +203,7 @@ nav button { position:relative; } nav .count { margin-left:auto; }
   #side { position:fixed; inset:auto 0 0 0; height:62px; z-index:5; flex-direction:row; padding:4px 6px; overflow-x:auto; } #side .brand { display:none; }
   nav { flex-direction:row; flex:1; justify-content:space-between; } nav button { flex:1 1 0; min-width:0; flex-direction:column; gap:2px; padding:6px 0; } #side nav button span { display:block; font-size:10.5px; letter-spacing:-.6px; }
   #topbar { padding:10px 12px 0; min-height:0; } #topbar h1 { font-size:17px; } .seg button { padding:6px 9px; font-size:13px; } #authbar { margin:8px 10px 0; }
-  body.customer main { padding:0; } body.customer #chat { grid-template-columns:minmax(0,1fr); height:100vh; height:100dvh; } body.customer #chatbox { border-radius:0; }
+  body.customer main { padding:0; } body.customer #chat { grid-template-columns:minmax(0,1fr); height:100vh; height:100dvh; } body.customer #chatbox { border-radius:0; padding-bottom:env(safe-area-inset-bottom); } body.customer input, body.customer textarea { font-size:16px; }
   .grid2, .cases { grid-template-columns:minmax(0,1fr); } .rows { max-height:46vh; } #histView { max-height:none; }
   .card { padding:15px; } .card table:not(.fit) { display:block; overflow-x:auto; } .card table:not(.fit) td { min-width:84px; }
   .quick .dot { width:42px; height:42px; } .tag { white-space:normal; } .filters input { width:100%; }

@@ -135,7 +135,9 @@ function helpHtml(h) {
   const give = h["맡기기"], head = h["사기"] ? `<div class="notice bad">사기가 의심되는 말입니다. AI에게 맡기지 말고 직접 확인하세요.</div>`
     : give && on ? `<h3>${ic("flow")}AI가 할 수 있는 문의</h3><div class="draft"><b>${esc(give["이름"])}</b>: AI가 본인 확인부터 이어서 처리할 수 있습니다.<div class="foot"><button class="primary" id="toAi">AI에게 맡기기</button><span class="muted">누르면 상담원 상담이 끝나고, 고객 창에서 AI가 바로 이어받습니다.</span></div></div>`
     : h["새 업무"] ? `<div class="notice">'${esc(h["새 업무"])}' 업무는 AI가 직접 처리하지 못합니다. 아래 추천 답변과 자료를 보고 안내하세요.</div>` : "";
-  return `${head}<h3>${ic("chat")}추천 답변</h3>${h["오류"] ? `<div class="notice">추천 답변을 만들지 못했습니다. (${esc(h["오류"])})</div>` : ""}
+  const app = h["앱 안내"], sent = app && talk["말"].some((t, i) => i > talk["말"].findLastIndex(x => x["고객"]) && t["상담"].endsWith("앱 열기 버튼을 보냄]"));
+  const card = app && on ? `<h3>${ic("send")}은행 앱에서 할 수 있는 업무</h3><div class="draft"><b>${esc(app["이름"])}</b>: 고객이 ${esc(app["앱"])} 앱에서 직접 할 수 있습니다.<div class="foot"><button class="primary" id="sendApp">${sent ? "앱 열기 버튼 다시 보내기" : "앱 열기 버튼 보내기"}</button><span class="muted">${sent ? "보냈습니다." : "누르면 정해진 안내 글과 버튼이 고객 창에 바로 나갑니다."}</span></div></div>` : "";
+  return `${head}${card}<h3>${ic("chat")}추천 답변</h3>${h["오류"] ? `<div class="notice">추천 답변을 만들지 못했습니다. (${esc(h["오류"])})</div>` : ""}
     ${h["추천"].map((r, i) => `<div class="draft">${esc(r["글"])}<div class="foot"><button class="ghost" data-draft="${i}">${on ? "답장 칸에 넣기" : "상담 받고 답장 칸에 넣기"}</button><span class="muted">${r["고정"] ? "정해진 첫인사" : r["근거"].length ? `근거 자료 ${r["근거"].map(x => docs.findIndex(d => d.id === x) + 1).filter(Boolean).sort((a, b) => a - b).join(", ")}번` : "묻는 답 (사실을 말하지 않음)"}</span></div></div>`).join("")}
     ${!h["추천"].length && !h["오류"] ? `<div class="muted">확인된 자료로 만들 수 있는 추천 답변이 없습니다.</div>` : ""}
     <div class="muted">바로 보내지 않습니다. 읽고 고친 뒤 보내세요.${h["버림"] ? ` 근거와 맞지 않는 문장이 있어 줄이거나 버린 답 ${h["버림"]}개.` : ""}</div>
@@ -149,6 +151,7 @@ function drawSide() {
     + (d ? `<h3 id="judge">${ic("rule")}AI 판단 과정</h3><div class="muted" style="margin-bottom:8px">고객 말: ${esc(d["고객 말"])} · 대화의 AI 답을 누르면 그 말의 판단이 나옵니다.</div>${judgeHtml(d)}` : `<div class="muted">AI 판단 과정은 서버를 켠 뒤의 상담만 볼 수 있습니다.</div>`);
   const steps = side.querySelector(".steps"); if (steps) foldSteps(steps);
   if ($("#toAi")) $("#toAi").onclick = async e => { e.target.disabled = true; if (!await act("to-ai") && $("#toAi")) $("#toAi").disabled = false; };
+  if ($("#sendApp")) $("#sendApp").onclick = async e => { e.target.disabled = true; follow = true; if (!await act("app") && $("#sendApp")) $("#sendApp").disabled = false; };
   side.querySelectorAll("[data-draft]").forEach(b => b.onclick = async () => {
     const text = talk["도움"]["추천"][b.dataset.draft]["글"];
     if (talk["상태"] !== "상담원" && !await act("accept")) return;

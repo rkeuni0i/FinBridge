@@ -113,7 +113,7 @@
 | 정기예금·적금 가입 | 전화로 됨 | – | – | 입출금 통장이 있으면 폰뱅킹 가입과 상관없이 됨. 일부 상품 제외, 입출금 통장과 펀드는 안 됨. 해지는 안내에 없음 | [자주 묻는 질문(예금 가입)](https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1047&bbsMode=view) |
 | 이체 한도 확인 | 전화로 됨 | 5611 | 24시간 | – | [고객상담센터 ARS 이용안내(모바일 홈페이지를 거쳐야 열림)](https://obank.kbstar.com/quics?page=C021693) |
 | 이체 한도 낮추기 | 전화로 됨 | 5621 | 24시간 | 자주 묻는 질문에는 962로 나옴. ARS 코드표를 따름 | [고객상담센터 ARS 이용안내(모바일 홈페이지를 거쳐야 열림)](https://obank.kbstar.com/quics?page=C021693) |
-| 이체 한도 올리기 | 영업점·앱 | – | – | 신분증을 가지고 영업점에 방문해 신청하시면 됩니다. 폰뱅킹 한도 기준 | [자주 묻는 질문(폰뱅킹 한도)](https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1051&bbsMode=view) |
+| 이체 한도 올리기 | 영업점·앱 | – | – | 인터넷·스마트뱅킹 한도는 KB스타뱅킹 앱에서 올리실 수 있습니다. 폰뱅킹 한도는 신분증을 가지고 영업점에 방문해 신청하시면 됩니다. 보안카드를 쓰면 1일 1천만 원까지 | [KB의 생각(이체한도 늘리기)](https://kbthink.com/life/daily/transfer-limit.html) |
 | 입출금 통지 신청·번호 변경 | 전화로 됨 | 522 | 24시간 | – | [고객상담센터 ARS 이용안내(모바일 홈페이지를 거쳐야 열림)](https://obank.kbstar.com/quics?page=C021693) |
 | 휴대폰번호 등록·변경 | 전화로 됨 | 0 → 1 | – | 주소 변경은 안내에 없음 | [휴대폰번호 등록·변경 안내](https://obank.kbstar.com/quics?articleId=127142&bbsMode=view&boardId=669&cc=b032269%3Ab032269&page=C019391) |
 | 폰뱅킹 가입 | 영업점·앱 | – | – | 신분증, 출금계좌 통장, 도장을 가지고 영업점에서 본인이 신청하시면 됩니다. | [자주 묻는 질문(폰뱅킹 신청)](https://obank.kbstar.com/quics?page=C019785&boardId=692&articleId=1052&bbsMode=view) |
@@ -172,7 +172,7 @@
 | 거래내역 조회(입금 확인) | 전화로 됨 | 입출금 113, 무통장 입금 112 | 24시간 | – | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
 | 이체 한도 확인 | 전화로 됨 | 118 | 24시간 | – | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
 | 이체 한도 낮추기 | 영업점·앱 | – | – | 우리은행은 텔레뱅킹 한도를 낮추실 때도 영업점에 방문해 신청하셔야 합니다. | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
-| 이체 한도 올리기 | 영업점·앱 | – | – | 영업점에 방문해 신청하시면 됩니다. | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
+| 이체 한도 올리기 | 영업점·앱 | – | – | 인터넷·스마트뱅킹 한도는 우리WON뱅킹 앱에서 올리실 수 있습니다. 텔레뱅킹 한도는 영업점에 방문해 신청하시면 됩니다. 보안카드를 쓰면 올리려는 한도에 따라 OTP로 바꿔야 할 수 있음 | [자주 묻는 질문(이체 한도 증액)](https://spot.wooribank.com/pot/Dream?withyou=CQCCS0002&cc=c006332%3Ac009215&questionid=KNOW0000000188&DetailCategoryid=NODE0000000685) |
 | 송금 | 전화로 됨 | 우리은행 211, 다른 은행 212 | 24시간 | – | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
 | 예약이체 | 전화로 됨 | 213, 214 | 24시간 | – | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |
 | 예약이체 조회·취소 | 전화로 됨 | 217 | 8~22시 | 지연이체는 처리 예정 시간 30분 전까지 취소 | [텔레뱅킹 서비스코드](https://spot.wooribank.com/pot/Dream?withyou=CQFNS0009) |

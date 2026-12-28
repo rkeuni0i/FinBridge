@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a55c3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FinBridge">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icon-180.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <title>FinBridge 상담</title>
 <link rel="stylesheet" href="/common.css">
 </head>
@@ -29,7 +36,8 @@ const EXAMPLES = ["어제 들어온 50만 원 누가 보낸 거예요?", "이체
   "근데 아까 검사라는 사람이 전화해서 안전계좌로 돈을 옮기래요", "제 번호는 010-1234-5678이에요", "상담원 바꿔 주세요"];
 const QUICK = [["wallet", "잔액 조회", "잔액 좀 알려 주세요"], ["receipt", "거래내역", "거래내역 보여 주세요"], ["search", "입금자 확인", "어제 들어온 50만 원 누가 보낸 거예요?"], ["gauge", "이체 한도", "이체 한도가 얼마예요?"],
   ["bank", "내 대출", "제 대출 잔액이 얼마 남았어요?"], ["percent", "대출 안내", "중도상환수수료가 얼마예요?"], ["shield", "금융사기", "보이스피싱을 당한 것 같아요"], ["headset", "상담원", "상담원 바꿔 주세요"]];
-const newSession = () => crypto.randomUUID();
+// 휴대폰은 http 주소로 열려 randomUUID를 쓸 수 없다
+const newSession = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
 let session = newSession(), human = false, waiting = false, stream = null;
 function hello() {
   $("#log").innerHTML = `<div class="hello"><b class="big">무엇을 도와드릴까요?</b><span class="muted">아래에서 고르거나 직접 입력해 주세요.</span>
@@ -44,7 +52,7 @@ function listen() {
     if (sid !== session) return;
     const x = JSON.parse(e.data);
     if (x.kind === "join") { human = true; waiting = false; showVerify(null); addMsg("sys", "상담원이 들어왔습니다. 이제 상담원이 답해 드립니다."); }
-    if (x.kind === "msg") addMsg("bot staffmsg", `<span class="who">${ic("headset", "s")}상담원</span>${esc(x.text)}`).style.cursor = "default";
+    if (x.kind === "msg") addMsg("bot staffmsg", `<span class="who">${ic("headset", "s")}상담원</span>${esc(x.text)}`).style.cursor = "default", drawView(x["화면"]);
     if (x.kind === "end") { human = false; addMsg("sys", x["맡김"] ? `상담원 상담이 끝났습니다. ${esc(x["맡김"])} 문의는 AI 상담이 이어서 도와드립니다.` : "상담원 상담이 끝났습니다. 더 궁금한 것은 AI 상담이 도와드립니다."); }
     if (x.kind === "ai") { show(x); showVerify(x["업무"]); }
   };
@@ -62,6 +70,12 @@ function drawView(v) {
     Column: c => kids(el("div", "col"), c.children), Row: c => kids(el("div", "line"), c.children),
     Card: c => kids(el("div", "vcard"), [c.child]), Divider: () => el("hr"),
     Button: c => { const b = el("button", c.variant, byId[c.child]?.text); b.type = "button"; b.onclick = () => press(c.action?.event, b, box); return b; },
+    AppLink: c => {   // 휴대폰이면 맞는 스토어 하나, PC면 둘 다. 주소는 공식 스토어로만 만든다
+      const w = el("div", "line"), link = (text, url) => { const a = el("a", "applink", text); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; w.append(a); };
+      const ios = "https://apps.apple.com/kr/app/id" + encodeURIComponent(c.ios), android = "https://play.google.com/store/apps/details?id=" + encodeURIComponent(c.android), ua = navigator.userAgent;
+      if (/Android/i.test(ua)) link(`${c.name} 앱 열기`, android); else if (/iPhone|iPad|iPod/i.test(ua)) link(`${c.name} 앱 열기`, ios);
+      else { link(`${c.name} 앱 열기 (안드로이드)`, android); link(`${c.name} 앱 열기 (아이폰)`, ios); }
+      return w; },
     Table: c => {
       const w = el("div", "vtable"), t = el("table", c.head.length ? "fit" : "fit plain"); if (c.title) w.append(el("b", "", c.title));
       if (c.head.length) { const r = el("tr"); c.head.forEach(x => r.append(el("th", "", x))); t.append(r); }
