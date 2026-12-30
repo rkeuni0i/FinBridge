@@ -194,7 +194,7 @@ async function showVerify(w) {
     + `<button class="primary" type="submit">확인</button></form>`
     + (stage === "정보" ? `<div class="row"><span class="muted">시험용 가상 고객:</span>${people.map((c, i) => `<button type="button" class="ghost" data-i="${i}" title="${esc(c.note)}">${esc(c.name)} (${esc(c.note)})</button>`).join("")}</div>`
       : `<div class="muted">실제 비밀번호를 넣지 마세요. 가상 비밀번호: ${people.map(c => esc(c.name) + " " + esc(c.pin)).join(", ")}</div>`)
-    + `<div><button type="button" class="ghost" id="clearFails">틀린 횟수 초기화(시험용)</button></div>`;
+    + `<div><button type="button" class="ghost" id="clearFails">틀린 횟수와 이체 한도 초기화(시험용)</button></div>`;
   $("#clearFails").onclick = async () => { await fetch("/api/virtual-reset", {method:"POST", headers:{"Content-Type":"application/json"}, body: "{}"}); $("#clearFails").textContent = "초기화했습니다"; };
   const f = box.querySelector("form");
   box.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { for (const k of ["account", "name", "birth"]) f[k].value = people[b.dataset.i][k]; });

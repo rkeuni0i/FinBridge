@@ -7,16 +7,18 @@
 """
 
 import argparse
-import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "core"))
+import docs  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 KB = ROOT / "rebuild" / "kb" / "fraud.yaml"
-SRC = ROOT / "docs" / "fraud_sources"
 LAW_TEXT = ROOT / "docs" / "laws" / "text"
 _TONGSIN = "전기통신금융사기 피해 방지 및 피해자산 환급에 관한 특별법"
 LAWS = {"통신사기피해환급법": _TONGSIN, "통신사기피해환급법 시행령": f"{_TONGSIN} 시행령",
@@ -46,7 +48,7 @@ def law_article(source: str) -> tuple[str, str]:
 def source_text(source: str) -> str:
     """출처 원문(띄어쓰기 없앰). 법이면 그 조문만."""
     if not source.startswith("law:"):
-        return flat((SRC / "text" / f"{source}.txt").read_text(encoding="utf-8"))
+        return flat(docs.body(source))
     return flat(law_article(source)[1])
 
 
@@ -55,7 +57,7 @@ def load() -> dict:
 
 
 def check(kb: dict) -> list[str]:
-    ids = {r["id"] for r in json.loads((SRC / "index.json").read_text(encoding="utf-8"))}
+    ids = {r["id"] for r in docs.index("사기")}
     errors = [f"id 중복: {k}" for k, n in Counter(e["id"] for e in kb["entries"]).items() if n > 1]
     for e in kb["entries"]:
         if e["type"] not in TYPES or e["handoff"] not in HANDOFF:
@@ -82,7 +84,7 @@ def main() -> None:
     kb = load()
     if a.id:
         e = next(x for x in kb["entries"] if x["id"] == a.id)
-        where = {r["id"]: r for r in json.loads((SRC / "index.json").read_text(encoding="utf-8"))}
+        where = {r["id"]: r for r in docs.index("사기")}
         print(f"[{e['type']}] {e['title']}  (상담원 연결: {e['handoff']})")
         for f in e["facts"]:
             r = where.get(f["source"])

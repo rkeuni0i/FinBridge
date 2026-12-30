@@ -1,15 +1,15 @@
 """실시간 상담함: 고객 페이지에서 열린 상담이 지금 누구 차례인지. 고객 페이지와 상담원 페이지가 함께 본다.
 
 상태: AI(AI가 상담) → 대기(AI가 상담원에게 넘김) → 상담원(상담원이 받음) → AI(상담원이 마침)
-대화 내용은 history.py의 기록에만 있고, 여기에는 상태와 시각만 저장한다. 고객에게 보낼 상담원의 말은 메모리에만 둔다.
+대화 내용은 history.py의 기록에만 있고, 여기(DB의 live 표)에는 상태와 시각만 저장한다. 고객에게 보낼 상담원의 말은 메모리에만 둔다.
 """
 import json
 import threading
 import time
 from datetime import datetime
-from pathlib import Path
 
-FILE = Path(__file__).resolve().parents[2] / "data" / "rebuild" / "live.json"
+import db
+
 KEEP_HOURS = 24      # 이보다 오래된 상담은 상담 현황에서만 본다
 QUIET_SECONDS = 600  # 고객 말이 이만큼 없으면 끝난 상담으로 본다
 _cond = threading.Condition()
@@ -26,7 +26,8 @@ def now() -> str:
 def _all() -> dict[str, dict]:
     global _rows
     if _rows is None:
-        _rows = json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
+        with db.conn() as c:
+            _rows = dict(c.execute("select talk_id, data from live order by last").fetchall())
     return _rows
 
 
@@ -39,10 +40,10 @@ def _changed(news: str = "list", save: bool = True) -> None:
         for k in [k for k, r in _all().items() if r["마지막"] < old]:
             del _all()[k]
             _box.pop(k, None)
-        FILE.parent.mkdir(parents=True, exist_ok=True)
-        part = FILE.with_suffix(".tmp")
-        part.write_text(json.dumps(_all(), ensure_ascii=False), encoding="utf-8")
-        part.replace(FILE)
+        with db.conn() as c:
+            c.execute("delete from live where last < %s", (old,))
+            c.cursor().executemany("insert into live values (%s, %s, %s, %s) on conflict (talk_id) do update set status = excluded.status, last = excluded.last, data = excluded.data where live.data::text <> excluded.data::text",
+                                   [(k, r["상태"], r["마지막"], json.dumps(r, ensure_ascii=False)) for k, r in _all().items()])
     _cond.notify_all()
 
 

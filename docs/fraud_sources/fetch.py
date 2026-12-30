@@ -113,6 +113,9 @@ def main() -> None:
         index[k] = {"id": k, "기관": org, "내용": what, "주소": url, "받은 날": str(date.fromtimestamp(f.stat().st_mtime)),
                     "파일": f"files/{name}", "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
     ix.write_text(json.dumps([index[k] for k in [*PAGES, *FILES] if k in index], ensure_ascii=False, indent=1), encoding="utf-8")
+    sys.path.insert(0, str(HERE.parents[1] / "rebuild" / "core"))
+    import docs   # 받은 것을 DB에 넣는다
+    print("DB: 문서 %d건" % docs.sync("사기")[0])
 
 
 if __name__ == "__main__":

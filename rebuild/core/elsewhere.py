@@ -1,9 +1,8 @@
 """고른 은행 것이 아닌 대출 상품을 물으면 상품 이름을 다시 묻는다(2026-12-30 사용자 의견). 규칙만 쓰고 모델은 부르지 않는다.
 
-상품 이름은 은행 공식 문서 제목(docs/loan_sources/index.json)과 신용대출 상품표(loan_products.yaml)에서 읽는다.
+상품 이름은 은행 공식 문서 제목(DB의 documents 표)과 신용대출 상품표(loan_products.yaml)에서 읽는다.
 어느 은행 자료에도 없는 이름은 가려내지 못한다. 자료에 모든 상품이 있는 것이 아니어서 '없는 상품'이라고 할 수 없다.
 """
-import json
 import re
 from functools import lru_cache
 
@@ -27,8 +26,7 @@ def flat(s: str) -> str:
 @lru_cache
 def names() -> dict[str, str]:
     """{상품 이름: 은행}. 여러 은행이 함께 쓰거나 흔한 이름은 뺀다."""
-    rows = json.loads((docs.ROOT / "docs/loan_sources/index.json").read_text(encoding="utf-8"))
-    rows = rows if isinstance(rows, list) else next(v for v in rows.values() if isinstance(v, list))
+    rows = docs.index("대출")
     got: dict[str, set] = {}
     for bank, title in [(r["bank"], re.sub(r"\(.*?\)", "", r["title"])) for r in rows] + [(b, p["name"]) for b in BANKS for p in cases.products(b)]:
         n = flat(title)

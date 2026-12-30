@@ -31,17 +31,21 @@
 
 파이썬 3.11 이상을 권한다. 3.10에서도 돌지만 `filelock`과 `transformers`의 보안 수정판이 3.11부터 나온다.
 
+은행 문서, 상담 기록, 가상 고객은 PostgreSQL에 저장한다. [PostgreSQL 17](https://www.postgresql.org/download/windows/)을 먼저 설치한다. `db_setup.py`는 설치할 때 정한 관리자 비밀번호를 한 번 묻고, 이 프로그램만 쓰는 계정을 만들어 접속 정보를 `data/rebuild/db.json`(저장소 제외)에 둔다.
+
 ```powershell
 uv sync --python 3.12
-uv run python docs/fraud_sources/fetch.py   # 공식 자료 본문 받기 (저장소에 없음, 근거 검사에 필요)
-uv run python docs/loan_sources/fetch.py    # 은행 대출 문서 받기 (저장소에 없음, 대출 답변에 필요)
+uv run python rebuild/db_setup.py           # DB 준비 (처음 한 번)
+uv run python docs/fraud_sources/fetch.py   # 공식 자료 본문을 받아 DB에 넣기 (근거 검사에 필요)
+uv run python docs/loan_sources/fetch.py    # 은행 대출 문서를 받아 DB에 넣기 (대출 답변에 필요)
 uv run python rebuild/core/names.py         # 이름 가리기 모델 받기 (저장소에 없음, 14.7MB)
 uv run python rebuild/app/agent.py          # 고객 페이지 http://127.0.0.1:8766, 상담원 페이지 http://127.0.0.1:8766/staff
 uv run python rebuild/core/agent_kb.py      # 담당별 지식베이스 검사
 uv run python rebuild/core/fraud_check.py   # 사기 확인 단계의 문장과 근거 검사
 uv run python rebuild/core/fixed.py         # 대출 고정 답의 근거 검사
 uv run python docs/structure/make.py        # 구조도 다시 그리기
-uv run pytest
+uv run python rebuild/data_page.py          # DB에 저장된 자료를 보는 화면 만들기
+uv run pytest                               # 시험은 DB 안에 따로 만든 곳에 쓰고 끝나면 지운다
 ```
 
 ## 보안
@@ -51,7 +55,7 @@ uv run pytest
 - **사진으로 묻기(시험):** 고객 페이지의 카메라 버튼으로 받은 문자나 화면 사진을 올리면 글을 읽어 주고, 고객이 확인하면 상담으로 보낸다. 사진은 저장하지 않지만 가리지 않은 채 구글로 보내진다.
 - **답변 모델 비교:** `rebuild/eval/model_compare.py run|speed|score`. 답변 모델은 `rebuild/kb/models.yaml`의 `answer`(글)와 `answer_voice`(음성)에서 바꾼다.
 - **시연용이다. 인터넷에 열지 않는다.** 서버는 127.0.0.1에만 열리고 다른 주소로 온 요청은 거절한다. `--phone 8770`을 붙이면 같은 와이파이의 휴대폰에서 고객 페이지만 열 수 있다. 접속 키(`data/rebuild/phone_key.txt`)가 있어야 하고 상담원 페이지와 상담 기록은 열리지 않는다. 암호화되지 않는 http이므로 가상 데이터로만 쓴다. 상담원 로그인이 없어, 이 서버에 닿을 수 있는 사람은 누구나 상담 기록을 볼 수 있다.
-- 키는 환경 변수로만 읽는다. 저장소에는 키, 상담 기록, 모델 파일이 없다.
+- 키는 환경 변수로만 읽는다. 저장소에는 키, DB 접속 정보, 상담 기록, 모델 파일이 없다.
 - 고객 말은 번호·이름·상세 주소를 가린 뒤에 AI 모델과 기록으로 간다. 성 없이 말한 이름처럼 놓치는 경우가 있다.
 - `rebuild/bank/virtual_bank.yaml`의 고객·계좌·비밀번호는 모두 지어낸 값이다.
 
@@ -60,7 +64,7 @@ uv run pytest
 | 경로 | 내용 |
 | --- | --- |
 | `rebuild/app/` | 서버, 고객 페이지(`customer.html`), 상담원 페이지(`staff.html`), 상담원 추천 답변(`assist.py`) |
-| `rebuild/core/` | 입력 보호, 상위 판단, 담당별 지식베이스 읽기, 대화 기록, 실시간 상담함(`live.py`) |
+| `rebuild/core/` | 입력 보호, 상위 판단, 담당별 지식베이스 읽기, 대화 기록, 실시간 상담함(`live.py`), DB 연결과 표(`db.py`) |
 | `rebuild/kb/` | 판단 기준과 담당별 지식베이스 |
 | `rebuild/bank/` | 가상 은행 자료 (모두 만들어 낸 값) |
 | `rebuild/eval/` | 모델 호출과 성능 재기 |

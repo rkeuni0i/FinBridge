@@ -16,7 +16,7 @@
    일반 담당은 먼저 전화 업무인지 본다(core/task.py). 조회와 이체 한도 낮추기는 본인 확인 뒤 직접 처리하고,
    나머지는 고른 은행의 규칙(kb/banks.yaml)대로 방법을 안내하거나 상담원에게 넘긴다. 카드·대출도 업무면 같은 규칙으로 안내한다.
    본인 확인 번호는 /api/verify로만 받고, 조회 결과와 함께 모델·기록에 넣지 않는다.
-4. 기록: 끝난 말마다 가린 대화를 data/rebuild/conversations/에 저장한다(core/history.py).
+4. 기록: 끝난 말마다 가린 대화를 DB(core/db.py)에 저장한다(core/history.py).
 
 - 질문 여러 개 나누기(multi_intent.py)는 아직 붙이지 않았다(4단계).
 - vertex로 부를 때만: Google Cloud 로그인(ADC)이 만료되면 화면의 'Google 로그인' 버튼이 서버에서 gcloud auth application-default login을
@@ -1047,7 +1047,7 @@ def desk_talk(sid: str) -> dict:
 
 # ---------------------------------------------------------------- 지식베이스·자료
 def source_index() -> dict:
-    return {r["id"]: r for r in json.loads((SRC / "index.json").read_text(encoding="utf-8"))}
+    return {r["id"]: r for r in docs.index("사기")}
 
 
 def kb_top4() -> dict:
@@ -1085,7 +1085,7 @@ def loan_sources() -> list[dict]:
         n[c["id"].rsplit(".", 1)[0]] = n.get(c["id"].rsplit(".", 1)[0], 0) + 1
     return [{"id": "doc:" + r["id"], "은행": "공공기관" if r["bank"] == docs.COMMON else doc_answer.bank_name(r["bank"]), "제목": r["title"], "주소": r["url"], "받은 날": r["받은 날"],
              "유효 끝": r.get("유효 끝"), "지남": bool(r.get("유효 끝") and r["유효 끝"] < today), "PDF": original("doc:" + r["id"]) is not None, "조각": n.get(r["id"], 0)}
-            for r in json.loads((ROOT / "docs/loan_sources/index.json").read_text(encoding="utf-8"))]
+            for r in docs.index("대출")]
 
 
 def loan_fixed() -> dict:
@@ -1126,7 +1126,7 @@ def source(sid: str) -> dict:
     meta = source_index().get(sid)
     if meta is None:
         raise KeyError(sid)
-    return {**meta, "PDF": original(sid) is not None, "text": (SRC / "text" / f"{sid}.txt").read_text(encoding="utf-8")}
+    return {**meta, "PDF": original(sid) is not None, "text": docs.body(sid)}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -1332,8 +1332,9 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError, OSError, ValueError, AttributeError) as e:
                 Demo.close()
                 return self._json({"error": str(e)}, 400)
-        if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수를 0으로
+        if self.path == "/api/virtual-reset":   # 시험 화면 전용: 가상 고객의 틀린 횟수와 이체 한도를 처음으로
             attempts.clear()
+            bank().reset()   # 낮춘 이체 한도도 처음 값으로
             return self._json({"ok": True})
         if self.path not in ("/api/chat", "/api/photo", "/api/verify", "/api/pick", "/api/staff/accept", "/api/staff/reply", "/api/staff/finish", "/api/staff/to-ai", "/api/staff/app"):
             return self._send(404, b"not found", "text/plain")
@@ -1640,6 +1641,8 @@ def main() -> None:
     GEMINI_API_OVERRIDE = a.gemini_api
     missing = [k for k in KEYS if not os.environ.get(k)]
     print(f"http://127.0.0.1:{a.port}  Gemini: {gemini_api()}" + (f"  (없는 환경 변수: {missing})" if missing else ""), flush=True)
+    with docs.db.conn():
+        print("DB 연결됨", flush=True)
     threading.Thread(target=warm_up, daemon=True).start()
     Demo.page = a.port
     if a.voice and os.environ.get("OPENROUTER_API_KEY"):

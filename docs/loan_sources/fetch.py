@@ -207,6 +207,9 @@ def main() -> None:
                             "유효 끝": max(("20{}-{:0>2}-{:0>2}".format(u[0][-2:], *u[1:]) for u in until), default=None)}
     keep = {r["id"] for r in rows}
     (HERE / "index.json").write_text(json.dumps([v for k, v in old.items() if k in keep], ensure_ascii=False, indent=1), encoding="utf-8")
+    sys.path.insert(0, str(HERE.parents[1] / "rebuild" / "core"))
+    import docs   # 받은 것을 DB에 넣는다
+    print("DB: 문서 %d건, 검색용 조각 %d개" % docs.sync("대출"))
     late = [f"유효기간 지남: {k} {v['유효 끝']}" for k, v in old.items() if k in keep and v.get("유효 끝") and v["유효 끝"] < str(date.today())]
     print(f"{len(texts)}건 저장", *bad, *late, sep="\n")
 

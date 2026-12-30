@@ -34,8 +34,8 @@ def test_check_finds_missing_link_and_duplicates():
     assert "no_such_entry" in text and "두 파일에 있음" in text
 
 
-def test_history_roundtrip(tmp_path, monkeypatch):
-    monkeypatch.setattr(history, "DIR", tmp_path)
+def test_history_roundtrip():
+    history.db.wipe()
     t = {"고객": "말", "상담": "답", "비용": None, "상태": {"visited": ["대출"], "urgency": "일반"}}
     history.save("abcdefgh-1", t)
     history.save("abcdefgh-1", t)

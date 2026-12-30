@@ -20,8 +20,7 @@ SID = "test-live-0001"
 
 @pytest.fixture
 def desk(monkeypatch, tmp_path):
-    monkeypatch.setattr(agent.history, "DIR", tmp_path)
-    monkeypatch.setattr(live, "FILE", tmp_path / "live.json")
+    live.db.wipe()
     for name, value in (("_rows", None), ("_box", {}), ("_open", {}), ("_version", 0)):
         monkeypatch.setattr(live, name, value)
     for name in ("_sessions", "_locks", "_works", "_details", "_assist", "_topics"):
@@ -29,6 +28,11 @@ def desk(monkeypatch, tmp_path):
     monkeypatch.setattr(assist, "build", lambda turns, bank, name=None, agent=None: {"추천": [], "자료": [], "문의": assist.question(turns), "업무": name, "담당": agent})
     monkeypatch.setattr(agent, "look", lambda turns, text: {"담당": None, "업무": None, "사기": False, "갈래": None})
     return agent
+
+
+def saved() -> dict:
+    with live.db.conn() as c:
+        return dict(c.execute("select talk_id, data from live").fetchall())
 
 
 def turn(why=None, text="대출받고 싶어요"):
@@ -69,7 +73,7 @@ def test_personal_numbers_are_hidden_in_staff_talk(desk):
     raw = json.dumps(desk.history.read(SID), ensure_ascii=False) + json.dumps(desk.desk_talk(SID), ensure_ascii=False, default=str)
     assert "1234-5678" not in raw and "9876-5432" not in raw
     assert "9876-5432" in live.customer_news(SID, 0)[1][1]["text"]   # 고객에게는 쓴 그대로 간다
-    assert "9876" not in live.FILE.read_text(encoding="utf-8")
+    assert "9876" not in json.dumps(saved(), ensure_ascii=False)
 
 
 def test_accept_twice_joins_once_and_state_survives_restart(desk, monkeypatch):

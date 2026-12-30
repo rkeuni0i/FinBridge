@@ -24,6 +24,7 @@ TODAY = date(2026, 12, 22)
 def fresh_attempts(monkeypatch, tmp_path_factory):
     """시험이 실제 횟수 기록을 건드리지 않게 한다."""
     monkeypatch.setattr(attempts, "DIR", tmp_path_factory.mktemp("bank"))
+    attempts.clear()
 
 
 def enter(w, st, who, b=BANK):
@@ -145,8 +146,10 @@ def test_parallel_guesses_cannot_pass_the_limit():
 def test_attempt_file_has_no_numbers():
     w, st, _ = begin()
     enter(w, st, {**ME, "pin": "0000"})
-    raw = (attempts.DIR / "attempts.sqlite").read_bytes()
-    assert not any(x.encode() in raw for x in ("00000000111", "김가상", "900101", "고객:c1"))
+    with attempts.db.conn() as c:
+        raw = str(c.execute("select * from attempts").fetchall())
+    assert raw != "[]"
+    assert not any(x in raw for x in ("00000000111", "김가상", "900101", "고객:c1"))
 
 
 @pytest.mark.parametrize("bad", [{"account": ""}, {"name": " "}, {"birth": "90"}])
@@ -408,10 +411,16 @@ def test_only_the_categorys_tasks_are_offered():
 
 
 # ---------------------------------------------------------------- 화면 서버까지 이어서
+def stored(app) -> str:
+    """상담하는 동안 DB에 쓴 것 전부(가상 고객 표는 빼고)."""
+    with app.docs.db.conn() as c:
+        return "".join(str(c.execute(f"select * from {t}").fetchall()) for t in ("talks", "turns", "live", "attempts"))
+
+
 @pytest.fixture
 def app(monkeypatch, tmp_path):
     import agent
-    monkeypatch.setattr(agent.history, "DIR", tmp_path)
+    agent.docs.db.wipe()
     sent = []
 
     fresh = VirtualBank()
@@ -448,7 +457,7 @@ def test_nothing_private_reaches_model_or_log(app):
     app.chat("1357이에요", sid)
     assert "박예시" in app.verify(sid, ME)["reply"]
     app.chat("네 고마워요", sid)
-    everything = "".join(app.sent) + "".join(p.read_text(encoding="utf-8") for p in app.dir.iterdir())
+    everything = "".join(app.sent) + stored(app)
     for secret in ("박예시", "500,000", "0000-0001", "900101", "1357", "김가상"):
         assert secret not in everything, secret
     assert "입금자명을 안내함" in everything
@@ -475,7 +484,7 @@ def test_limit_through_the_server(app):
     out = app.chat("네, 변경해 주세요", sid)
     assert "낮췄습니다" in out["reply"] and limits(app.bank())[0] == 3000000
     app.chat("고마워요", sid)
-    everything = "".join(app.sent) + "".join(p.read_text(encoding="utf-8") for p in app.dir.iterdir())
+    everything = "".join(app.sent) + stored(app)
     for secret in ("입출금통장", "500만 원", "0000-0001", "900101"):
         assert secret not in everything, secret
 
@@ -510,7 +519,7 @@ def check(monkeypatch, tmp_path):
     """판단 모델 자리에 정해진 답을 넣는다. pick: 사기 의심인지, 확인 단계의 답."""
     import agent
     fresh, sent, now = VirtualBank(), [], {"check": "withdrawal", "fraud": True, "cat": "fraud", "relation": "continue", "human": "not_asking", "task": "none", "fail": False}
-    monkeypatch.setattr(agent.history, "DIR", tmp_path)
+    agent.docs.db.wipe()
     monkeypatch.setattr(agent, "bank", lambda: fresh)
 
     def send(body, *a, **k):

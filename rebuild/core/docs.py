@@ -19,8 +19,11 @@ from pathlib import Path
 
 import numpy as np
 
+import db
+
 ROOT = Path(__file__).resolve().parents[2]
-SRC = {"대출": ROOT / "docs" / "loan_sources"}
+SRC = {"대출": ROOT / "docs" / "loan_sources"}   # 문서에서 답을 찾는 담당
+FOLDER = {**SRC, "사기": ROOT / "docs" / "fraud_sources"}   # 받아 둔 원본. 프로그램은 sync()로 DB에 넣은 것을 읽는다
 CACHE = ROOT / "data" / "rebuild" / "index"
 MODEL = "intfloat/multilingual-e5-small"
 SIZE, OVERLAP, COMMON = 500, 100, "공통"
@@ -80,17 +83,22 @@ def split(text: str) -> list[str]:
     return [t for _, t in pieces(text)]
 
 
+def index(field: str) -> list[dict]:
+    """문서 목록(본문 빼고). field: 대출 | 사기. DB를 준비하지 않은 PC에서는 비어 있다."""
+    if not db.ready():
+        return []
+    with db.conn() as c:
+        return [r[0] for r in c.execute("select info from documents where field = %s order by seq", (field,)).fetchall()]
+
+
 @lru_cache(maxsize=None)
 def chunks(agent: str) -> tuple[dict, ...]:
-    out = []
-    index = SRC[agent] / "index.json"
-    for r in json.loads(index.read_text(encoding="utf-8")) if index.exists() else []:
-        f = SRC[agent] / "text" / f"{r['id']}.txt"
-        if f.exists():
-            out += [{"id": f"{r['id']}.{i}", "bank": r["bank"], "title": r["title"], "url": r["url"], "until": r.get("유효 끝"), "text": t,
-                     **({"page": n} if ".pdf" in r["url"].lower() else {})}
-                    for i, (n, t) in enumerate(pieces(f.read_text(encoding="utf-8")), 1)]
-    return tuple(out)
+    if not db.ready():
+        return ()
+    with db.conn() as c:
+        rows = c.execute("select d.id, p.n, d.bank, d.title, d.url, d.valid_until, p.body, p.page from pieces p join documents d on d.id = p.doc_id where d.field = %s order by d.seq, p.n", (agent,)).fetchall()
+    return tuple({"id": f"{i}.{n}", "bank": bank, "title": title, "url": url, "until": until and str(until), "text": text, **({"page": page} if ".pdf" in url.lower() else {})}
+                 for i, n, bank, title, url, until, text, page in rows)
 
 
 @lru_cache(maxsize=1)
@@ -109,20 +117,39 @@ def embed(texts: list[str], kind: str) -> np.ndarray:
 
 @lru_cache(maxsize=None)
 def vectors(agent: str) -> np.ndarray:
-    """조각 임베딩. 조각마다 저장해 두고(data/) 새로 생기거나 바뀐 조각만 계산한다."""
-    texts = [f"{c['title']}\n{c['text']}" for c in chunks(agent)]
-    keys = [hashlib.sha256(f"{MODEL}\0{t}".encode()).hexdigest() for t in texts]
-    f = CACHE / f"{agent}.npz"
-    have = {}
-    if f.exists():
-        with np.load(f) as z:
-            have = dict(zip(z["keys"].tolist(), z["vectors"]))
-    todo = {k: t for k, t in zip(keys, texts) if k not in have}
+    """조각마다 저장해 둔 임베딩. 순서는 chunks와 같다."""
+    with db.conn() as c:
+        rows = c.cursor(binary=True).execute("select p.vector from pieces p join documents d on d.id = p.doc_id where d.field = %s order by d.seq, p.n", (agent,)).fetchall()
+    return np.array([r[0] for r in rows], dtype=np.float32)
+
+
+def sync(field: str) -> tuple[int, int]:
+    """받아 둔 문서(index.json, text/)를 DB에 맞춘다. fetch.py가 끝날 때 부른다. 조각의 임베딩은 새로 생기거나 바뀐 것만 계산한다. 돌려주는 것: (문서 수, 조각 수)."""
+    rows = json.loads((FOLDER[field] / "index.json").read_text(encoding="utf-8"))
+    docs_, parts = [], []
+    for seq, r in enumerate(rows):
+        f = FOLDER[field] / "text" / f"{r['id']}.txt"
+        body = f.read_text(encoding="utf-8") if f.exists() else ""
+        title, url = r.get("title") or r["내용"], r.get("url") or r["주소"]
+        docs_.append((r["id"], field, seq, r.get("bank") or r["기관"], title, url, r.get("받은 날"), r.get("유효 끝"), len(body), json.dumps(r, ensure_ascii=False, default=str), body))
+        if field in SRC and body:
+            parts += [(r["id"], n, page, t, hashlib.sha256(f"{MODEL}\0{title}\n{t}".encode()).hexdigest(), f"{title}\n{t}") for n, (page, t) in enumerate(pieces(body), 1)]
+    with db.conn() as c:
+        have = dict(c.execute("select key, vector from pieces").fetchall())
+    if (old := CACHE / f"{field}.npz").exists():   # DB로 옮기기 전에 계산해 둔 것
+        with np.load(old) as z:
+            have = {**dict(zip(z["keys"].tolist(), z["vectors"].tolist())), **have}
+    todo = {p[4]: p[5] for p in parts if p[4] not in have}
     if todo:
-        have.update(zip(todo, embed(list(todo.values()), "passage")))
-        CACHE.mkdir(parents=True, exist_ok=True)
-        np.savez(f, keys=np.array(keys), vectors=np.array([have[k] for k in keys]))
-    return np.array([have[k] for k in keys])
+        have.update(zip(todo, embed(list(todo.values()), "passage").tolist()))
+    with db.conn() as c:
+        c.execute("delete from documents where field = %s", (field,))
+        cur = c.cursor()
+        cur.executemany("insert into documents values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", docs_)
+        cur.executemany("insert into pieces values (%s, %s, %s, %s, %s, %s)", [(*p[:5], have[p[4]]) for p in parts])
+    for f in (chunks, vectors, _terms, _set):
+        f.cache_clear()
+    return len(docs_), len(parts)
 
 
 def grams(s: str) -> list[str]:
@@ -153,16 +180,25 @@ def scope(agent: str, bank: str | None) -> list[int]:
 
 def count(agent: str) -> int:
     """담당이 찾아볼 수 있는 문서 수(목록 기준)."""
-    return len(json.loads((SRC[agent] / "index.json").read_text(encoding="utf-8"))) if agent in SRC else 0
+    return len(index(agent)) if agent in SRC else 0
+
+
+def body(doc_id: str) -> str:
+    """문서 한 건의 저장한 본문. 없는 문서면 KeyError."""
+    with db.conn() as c:
+        row = c.execute("select body from documents where id = %s", (doc_id,)).fetchone()
+    if not row:
+        raise KeyError(doc_id)
+    return row[0]
 
 
 def source(doc_id: str) -> dict:
-    """문서 한 건의 정보와 저장한 본문."""
-    for d in SRC.values():
-        for r in json.loads((d / "index.json").read_text(encoding="utf-8")):
-            if r["id"] == doc_id:
-                return {**r, "text": (d / "text" / f"{doc_id}.txt").read_text(encoding="utf-8")}
-    raise KeyError(doc_id)
+    """대출 문서 한 건의 정보와 저장한 본문."""
+    with db.conn() as c:
+        row = c.execute("select info, body from documents where id = %s and field = any(%s)", (doc_id, list(SRC))).fetchone()
+    if not row:
+        raise KeyError(doc_id)
+    return {**row[0], "text": row[1]}
 
 
 SHORT = 25   # 이보다 짧은 말은 이어지는 말일 수 있어 앞말과 함께 찾는다
