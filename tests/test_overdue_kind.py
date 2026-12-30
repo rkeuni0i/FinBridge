@@ -28,4 +28,4 @@ def test_kind_from_previous_sentence():
 def test_fixed_overdue_names_loan(bank):
     says = [x["문장"] for x in fixed.answer(bank, "overdue", "2026-12-23")]
     assert says and not any(doc_answer.kind_missing(s) for s in says)
-    assert any("2개월" in s for s in says)
+    assert any(("대출거래약정서" if bank == "kookmin" else "2개월") in s for s in says)   # 국민은행 문서는 1개월과 2개월이 엇갈려 약정서 확인을 안내한다

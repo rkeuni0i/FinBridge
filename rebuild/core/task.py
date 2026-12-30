@@ -43,6 +43,7 @@ class Work:
     fails: int = 0
     unsure: int = 0                   # 사기 확인 단계에서 분명하지 않은 대답을 들은 횟수
     ask: dict | None = None           # 대출 답에서 고객에게 물어본 것(받은 때, 종류, 상품). cases.py가 읽는다
+    fee: dict | None = None           # 마지막으로 답한 중도상환수수료의 받은 때와 대출 종류. 다시 묻지 않으려고 둔다
     told: set = field(default_factory=set)   # 이 상담에서 이미 고정 답을 말한 대표 질문. 다시 물으면 문서에서 찾아 자세히 답한다
 
     def stop(self) -> None:
@@ -108,7 +109,7 @@ def request(text: str, history: list[dict], working: bool, category: str = "일�
     return {"model": judge_mod.models()["judge"]["model"], "input": inp, "questions": {"task": {
         "type": "choice", "instructions": c["question"] + (" `지금 고객 말`을 판단한다. `앞 대화`는 뜻을 이해하는 데만 쓴다." if history else ""),
         "criteria": {**options(category), **({"cancel": c["cancel"]} if working else {})}},
-        **({"fixed": {**(f := fixed.question()), "instructions": f["instructions"] + (" `앞 대화`는 뜻을 이해하는 데만 쓴다." if history else "")}} if category == fixed.AGENT and not working else {})}}
+        **({"fixed": {**(f := fixed.question()), "instructions": f["instructions"] + (" `앞 대화`는 뜻을 이해하는 데만 쓴다." if history else "")}, "mine": fixed.cfg()["mine"]} if category == fixed.AGENT and not working else {})}}
 
 
 def judge(text: str, history: list[dict], working: bool = False, api: str | None = None, waits: tuple = judge_mod.LIVE_WAITS, category: str = "일반") -> dict:
@@ -122,6 +123,7 @@ def judge(text: str, history: list[dict], working: bool = False, api: str | None
     p = a.get("probabilities") or {}
     name = a["choice"] if p.get(a["choice"], 0.0) >= cfg()["threshold"] else "none"
     return {"업무": name, "확률": p, "모델": body["model"], "초": r["초"], "입력": (r["response"].get("usage") or {}).get("total_input_tokens"), "출력": 0, "request": body,
+            "상황": ((r["response"]["answers"].get("mine") or {}).get("probabilities") or {}).get("mine", 0.0),
             "대표 질문": fixed.pick(r["response"]["answers"].get("fixed"))}
 
 

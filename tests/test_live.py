@@ -310,7 +310,7 @@ def test_question_skips_plain_request_for_a_person():
 
 def fake(monkeypatch, replies):
     calls = []
-    monkeypatch.setattr(agent, "gemini", lambda *a, **k: calls.append(a) or {"text": json.dumps({"replies": replies}, ensure_ascii=False), "모델": "gemini-3.8-flash", "입력": 1, "출력": 1})
+    monkeypatch.setattr(agent, "gemini", lambda *a, **k: calls.append(a) or {"text": json.dumps({"replies": replies}, ensure_ascii=False), "모델": "gemini-3.8-flash", "입력": 1, "출력": 1, "비용": 0.001})
     monkeypatch.setattr(assist.docs, "search", lambda *a, **k: [DOC])
     monkeypatch.setattr(assist.doc_answer, "meaning", lambda *a: {"같음": 0.99, "초": 0, "입력": 0})
     return calls

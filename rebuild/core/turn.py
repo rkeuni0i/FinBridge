@@ -3,7 +3,7 @@
 Decision 호출 한 번에 여러 질문을 함께 묻고(judge), 담당을 정하는 약속은 코드로 지킨다(decide).
 1. 사기 의심이 있으면 담당이 누구든 사기로 간다. 모르는 출금·대출이라고만 했으면 사기로 단정하지 않고 본인 거래인지 확인한다(checking, fraud_check.py).
    피해가 아니라 사기 위험·예방을 묻는 말이면 사기 담당이 그 질문만 답하고(visit) 담당은 바꾸지 않는다.
-2. 담당이 있고 이어지는 말이면 담당을 바꾸지 않는다. 새 용건이면 다시 분류한다.
+2. 담당이 있고 이어지는 말이면 담당을 바꾸지 않는다. 새 용건이면 다시 분류한다. 용건을 모른 채 일반이 됐으면 용건이 드러날 때 다시 분류한다.
 3. 용건이 드러나지 않았거나 카테고리가 애매하면 상담 전체에서 한 번만 되묻는다. 그래도 모르면 일반으로 간다.
 4. Decision이 실패하면: 담당이 있으면 유지하고, 없으면 judge.py의 대체 모델(Gemini)로 분류한다. 긴급도는 '확인 필요'가 된다.
 상태에는 가린 말만 들어간다(protect.py).
@@ -33,6 +33,7 @@ class State:
     urgency: str = "일반"                             # 상담에서 나온 가장 급한 값
     visiting: str | None = None                      # 바로 앞 답을 잠깐 맡은 담당(담당은 current 그대로)
     visited: list[str] = field(default_factory=list)   # 지나온 담당
+    vague: bool = False                              # 용건을 모른 채 일반으로 보냈는가. 용건이 드러나면 '이어지는 말'이어도 다시 분류한다
     checking: dict | None = None                     # 사기인지 본인 거래인지 확인하는 중. {"back": 돌아갈 담당, "urgency": 확인하기 전 긴급도}
 
     def to_dict(self) -> dict:
@@ -105,6 +106,22 @@ def judge(state: State, text: str, waits: tuple = judge_mod.LIVE_WAITS) -> dict:
         return {**out, **{k: f[k] for k in ("모델", "초", "입력", "출력", "답")}}
 
 
+CATCH = "제가 잘 못 들었을 수 있습니다. 어떤 일을 도와드릴지 다시 한 번 말씀해 주시겠어요?"
+
+
+def unclear(state: State, text: str) -> dict | None:
+    """무엇을 원하는지 알 수 없는 말인가. 상담원에게 넘기기 직전에만 부른다. 실패하면 None(그대로 넘긴다)."""
+    m = judge_mod.models()["judge"]
+    said = {"앞 대화": [f"{h['role']}: {h['text']}" for h in state.history[-cfg()["history_turns"]:]], "지금 고객 말": text}
+    try:
+        r = decision_top4.send({"model": m["model"], "input": json.dumps(said, ensure_ascii=False, indent=1), "questions": {"clear": _choice("clear")}}, api=m["api"], waits=judge_mod.LIVE_WAITS)
+        p = _p(r["response"]["answers"], "clear", "unclear")
+        return {"되묻기": p >= cfg()["clear"]["threshold"], "확률": p, "모델": m["model"], "초": r["초"], "입력": (r["response"].get("usage") or {}).get("total_input_tokens"), "출력": 0}
+    except (RuntimeError, OSError, KeyError) as e:
+        print("되물을지 판단하지 못함:", f"{type(e).__name__}: {e}"[:200], flush=True)
+        return None
+
+
 def _p(ans: dict, q: str, option: str) -> float:
     return float((ans[q].get("probabilities") or {}).get(option, 0.0))
 
@@ -131,6 +148,8 @@ def decide(state: State, j: dict) -> dict:
         out.update(category="사기", reason="사기 위험·예방 질문")
         if state.current not in (None, "사기"):
             out.update(visit=True, urgency="일반", reason=out["reason"] + f"(답한 뒤 {state.current}로 돌아감)")
+    elif state.vague and "relation" in a and cat != state.current and (conf is None or conf >= c["ask_below"]):
+        out.update(category=cat, reason="용건이 이제 드러남")
     elif "relation" in a and _p(a, "relation", "new") < c["relation"]["threshold"]:
         out.update(category=state.current, reason="이어지는 말")
     elif "relation" in a:
@@ -178,6 +197,9 @@ def apply(state: State, text: str, d: dict) -> None:
     elif d["category"] != state.current:
         state.current = d["category"]
         state.visited.append(d["category"])
+    if d["action"] != "되묻기" and not d.get("visit"):
+        why = d.get("reason", "")
+        state.vague = why.startswith("용건이 드러나지 않음") or state.vague and why.startswith(("이어지는 말", "마무리"))
     state.urgency = min(state.urgency, d["urgency"], key=URGENCY_ORDER.index)
 
 

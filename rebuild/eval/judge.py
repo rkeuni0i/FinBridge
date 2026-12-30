@@ -6,6 +6,7 @@
 - 모델은 rebuild/kb/models.yaml, 판단 기준은 rebuild/kb/top4.yaml에서 읽는다.
 - 상담 중에는 오래 기다릴 수 없어서 Decision은 1초 뒤 한 번만 다시 부르고 바로 대체한다.
   (평가용 run_top4.py는 예전처럼 끝까지 기다린다.)
+- 대체 모델을 부르는 경로는 models.yaml의 answer.api를 따른다(OpenRouter).
 - 대체 분류에는 확률이 없다. 확신도 None은 '확신할 수 없음'으로 다뤄야 한다.
 """
 
@@ -32,7 +33,7 @@ def models() -> dict:
 def _fallback(text: str) -> dict:
     name = models()["judge_fallback"]["model"]
     assert run_top4.MODELS["gemini"] == name, "run_top4의 gemini와 judge_fallback 모델이 다르다"
-    r = run_top4.ask_gemini(f"[고객 발화]\n{text}")
+    r = run_top4.ask_gemini(f"[고객 발화]\n{text}", waits=LIVE_WAITS)
     label = run_top4.parse(r["답"])
     if label is None:
         raise RuntimeError(f"대체 모델이 카테고리로 답하지 않았다: {r['답'][:80]}")

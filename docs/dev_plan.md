@@ -72,6 +72,7 @@
 
 speech to speech 모델은 듣고 말하는 일만 하고, 판단과 답은 8단계에서 통과한 상담 진행 모듈(G)이 한다. 음성 모델이 직접 답하면 지식베이스와 연결 규칙을 지나치게 된다.
 
+- (12-30) 시험판을 Gemini Live 1로 만들었다([작업 기록](../WORKLOG.md) 110·111번). 아래는 12-22에 적은 계획이다.
 - 후보: Gemini 3.8 Live. 도구 호출, 음성 받아쓰기, 끼어들기를 지원하고 지원 언어에 한국어(`ko`)가 있다. 음성만 쓰는 세션은 15분 제한이 있어 긴 통화는 이어 붙이는 처리가 필요하다. 문서에 다른 이름의 모델(`gemini-live-1` 등)도 있어 9단계 시작 때 다시 확인한다. ([문서](https://aistudio.google.com/docs/live-api/capabilities), [발표](https://blog.google/innovation-and-ai/technology/developers-tools/build-real-time-voice-applications-gemini-audio/), 2026-12-22 확인)
 - 위험 1, 속도: 지금은 판단 0.5초 + 사기 답변 3.3초다. 답을 나눠 보내고 "확인해 볼게요" 같은 짧은 말을 먼저 한다.
 - 위험 2, 바꿔 말하기: 음성 모델이 답을 자기 말로 고칠 수 있다. 말한 내용을 받아쓴 글과 원래 답을 비교한다. 기준을 못 넘으면 음성 인식 → 상담 진행 → 음성 합성 방식(기획안 v2)으로 돌아간다.

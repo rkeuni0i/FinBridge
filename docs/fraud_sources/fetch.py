@@ -66,6 +66,7 @@ PAGES = {  # id: (기관, 내용, 주소)
     "c1394_prevent": ("경찰청 통합대응단", "보이스피싱 피해 예방법", "https://www.counterscam112.go.kr/bbs006/board/boardDetail.do?pstSn=33"),
     "c1394_smishing": ("경찰청 통합대응단", "스미싱 피해 예방법", "https://www.counterscam112.go.kr/bbs006/board/boardDetail.do?pstSn=34"),
     "credit4u": ("한국신용정보원", "본인신용정보 열람서비스 첫 화면", "https://www.credit4u.or.kr:2443/"),
+    "kr_mule": ("정책브리핑", "모르는 돈이 들어왔을 때(사기이용계좌 예방법)", "https://www.korea.kr/news/policyNewsView.do?newsId=148906430"),
     "ecrm": ("경찰청", "사이버범죄 신고시스템", "https://ecrm.police.go.kr/minwon/main"),
 }
 

@@ -427,7 +427,7 @@ def app(monkeypatch, tmp_path):
             c = next((k for k in ("card_lost",) if k in body["questions"]["task"]["criteria"] and "분실" in text), None) or ("limit_raise" if "올려" in text else "limit_lower" if "한도" in text else "cancel" if "그만" in text else "deposit_sender" if "누가" in text else "none")
             return {"response": {"answers": {"task": {"choice": c, "probabilities": {c: 0.99}}}}, "초": 0}
         pick = {"category": "general", "stated": "said", "relation": "new" if "대출" in text else "continue", "human": "not_asking", "advice": "not_asking",
-                "after_visit": "back", "fraud": "suspected" if fraud else "none", "urgency": "normal"}
+                "after_visit": "back", "clear": "unclear" if "다 주고" in text else "clear", "fraud": "suspected" if fraud else "none", "urgency": "normal"}
         if "대출" in text:
             pick["category"] = "loan"
         if "카드" in text:

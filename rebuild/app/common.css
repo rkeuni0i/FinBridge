@@ -209,3 +209,17 @@ nav button { position:relative; } nav .count { margin-left:auto; }
   .quick .dot { width:42px; height:42px; } .tag { white-space:normal; } .filters input { width:100%; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+#inputrow #mic, #inputrow #photo { width:46px; height:46px; border-radius:50%; padding:0; display:grid; place-items:center; flex:none; border:1px solid var(--line); background:#fff; color:var(--accent); cursor:pointer; }
+#inputrow #mic:disabled { opacity:.4; cursor:default; } #inputrow #mic[hidden] { display:none; } #inputrow #mic.picked, #inputrow #photo.picked { background:var(--accent); color:#fff; }
+#voice { display:none; border-top:1px solid var(--line); padding:12px 14px; font-size:14px; line-height:1.5; } #voice.on { display:flex; align-items:center; gap:10px; } #voice.on.ask { display:block; }
+#voice p { margin:4px 0 10px; color:var(--sub); } #voice .row { display:flex; gap:8px; } #voice #vEnd { margin-left:auto; }
+#voice .dot2 { width:12px; height:12px; border-radius:50%; background:#a9bad3; flex:none; } #voice.hear .dot2 { background:var(--ok); } #voice.speaking .dot2 { background:var(--accent); } #voice.busy .dot2 { background:var(--amber); }
+@media (prefers-reduced-motion:no-preference) { #voice.busy .dot2, #voice.hear .dot2 { animation:pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { opacity:.35; } } }
+/* 상담원 페이지: 새 상담 알림, 휴대폰 연결 */
+#callbar { display:flex; align-items:center; gap:12px; margin:0 26px 12px; padding:12px 16px; border-radius:14px; background:#fdecea; border:1px solid #e8b4ae; color:var(--ink); } #callbar[hidden], #phoneBox[hidden] { display:none; }
+#callbar div { flex:1; min-width:0; } #callbar b, #callbar span { display:block; } #callbar span { color:var(--sub); font-size:13.5px; overflow-wrap:anywhere; } #callbar button { flex:none; }
+#phoneBox { display:flex; gap:18px; align-items:center; margin:0 26px 12px; padding:16px; } #phoneBox p { margin:6px 0 12px; color:var(--sub); font-size:14px; line-height:1.55; } #phoneBox .row { display:flex; gap:8px; } #phoneBox .qr { flex:none; width:200px; } #phoneBox svg { display:block; width:100%; }
+@media (max-width:560px) { #callbar, #phoneBox { flex-wrap:wrap; } }
+/* 사진으로 묻기 */
+#photoBox { display:none; border-top:1px solid var(--line); padding:12px 14px; font-size:14px; line-height:1.5; } #photoBox.on { display:block; } #photoBox p { margin:4px 0 10px; color:var(--sub); } #photoBox .row { display:flex; gap:8px; }
+#photoBox textarea, #photoBox input { width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 11px; margin:0 0 8px; background:#fff; } #photoBox textarea { resize:vertical; }

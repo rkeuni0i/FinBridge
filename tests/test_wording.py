@@ -22,7 +22,7 @@ def fake(monkeypatch, body):
     def gemini(system, contents, *a, on_text=None, **k):
         if on_text:
             on_text(text)
-        return {"text": text, "모델": "gemini-3.8-flash", "초": 0.0, "첫 글": 0.0, "입력": 1, "출력": 1, "생각": 0, "api": "시험"}
+        return {"text": text, "모델": "gemini-3.8-flash", "초": 0.0, "첫 글": 0.0, "입력": 1, "출력": 1, "생각": 0, "api": "시험", "비용": 0.0}
     monkeypatch.setattr(agent, "gemini", gemini)
 
 

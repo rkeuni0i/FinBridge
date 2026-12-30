@@ -6,6 +6,12 @@
 # api            : (judge) dev = Gemini Developer API(GEMINI_API_KEY). 성능을 잰 경로다. vertex로도 바꿀 수 있다(12-18에 429가 이어졌다).
 judge: {model: gemini-decision-2, api: dev}
 judge_fallback: {model: gemini-3.8-flash}
-# answer.api     : vertex = gcloud 로그인(성능을 잰 경로) / dev = GEMINI_API_KEY. 시험 화면(rebuild/app/agent.py)의
-#                  Gemini 판단·답변이 이 값을 쓴다. vertex 로그인이 만료되면 dev로 바꿔 쓸 수 있다.
-answer: {model: gemini-3.8-flash, api: vertex}
+# answer.api     : openrouter = OPENROUTER_API_KEY(2026-12-29 사용자 결정) / vertex = gcloud 로그인(12-28까지 성능을 잰 경로) / dev = GEMINI_API_KEY. 시험 화면(rebuild/app/agent.py)의
+#                  Gemini 답변과 judge_fallback이 이 값을 쓴다. OpenRouter에서도 구글 서버로만 보낸다(core/openrouter.py).
+answer: {model: gemini-3.8-flash, api: openrouter}
+# answer_voice   : 음성으로 들은 말에 대한 답변(2026-12-30 사용자 결정). 정확도는 비슷하고 약 1초 빠르며 비용은 약 2.7배다(WORKLOG 112). 부르는 방식은 answer.api와 같다.
+answer_voice: {model: gemini-helium}
+# voice          : 음성 상담(시험, 2026-12-30 사용자 결정). 듣고 읽는 일만 하고 답은 만들지 않는다. OpenRouter의 실시간 음성(alpha)으로 부른다(core/voice.py).
+voice: {model: google/gemini-live-1}
+# photo          : 사진으로 묻기(시험, 2026-12-30). 사진 속 글을 옮겨 적기만 한다(core/photo.py).
+photo: {model: gemini-3.8-flash}

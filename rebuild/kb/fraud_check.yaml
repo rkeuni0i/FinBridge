@@ -36,7 +36,7 @@ kinds:
     mine: "아는 거래로 확인했습니다."
     mine_facts: []
     not_mine: "아는 거래로 확인되지 않아 상담원에게 바로 연결해 드리겠습니다."
-    facts: [freeze_my_accounts.1, unauthorized_withdrawal.1]
+    facts: [freeze_my_accounts.1, unauthorized_withdrawal.1, unauthorized_withdrawal.2]
   check_loan:
     name: 모르는 대출 확인
     kind: 확인

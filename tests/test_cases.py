@@ -107,7 +107,7 @@ def test_every_period_and_kind_has_an_answer(bank):
         for kind in (None, "신용", "부동산담보", "보증서"):
             a = cases.fee_answer(bank, p["id"], kind)
             assert "%" in a.record and a.facts
-            assert ("3년" in a.reply) == (p["id"] == "old")
+            assert ("3년" in a.reply.replace("3년 이상이거나", "")) == (p["id"] == "old")   # 국민은행 "그 외" 설명의 3년은 요율 조건이다
 
 
 def test_im_long_mortgage_before_2025_shows_both_rows():
@@ -222,7 +222,7 @@ def test_new_year_loan_does_not_get_last_years_rate(on, bank):
 
 
 def test_overdue_jeonse_of_woori_after_the_document_expires(on):
-    on(2026, 12, 30)
+    on(2027, 12, 21)
     w, s, b = ready("이시험", "woori")
     cases.mine(w, s, b)
     assert "확인하지 못했" in task.listen(w, s, "1번이요", b).reply
@@ -250,3 +250,9 @@ def test_every_product_is_found_by_its_own_name(bank):
 
 def test_shared_name_is_not_guessed():
     assert cases.hear(task.Work(bank="shinhan", ask={"kind": "product"}), "shinhan", "새희망홀씨요") is None
+
+
+@pytest.mark.parametrize("pid,loan,told", [("p2026", "신용", True), ("p2026", None, True), ("p2025", "신용", False)])   # 두 요율이 같으면 풀어 줄 것이 없다
+def test_국민은행은_그_외가_무엇인지_말로_풀어_준다(pid, loan, told):
+    c = cases.fee_answer("kookmin", pid, loan)
+    assert ("금리가 바뀌는 주기와 대출 기간이 같은 경우" in c.reply) == told

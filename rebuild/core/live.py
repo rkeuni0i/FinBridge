@@ -85,6 +85,13 @@ def tell(sid: str, text: str, view: dict | None = None) -> None:
         _changed()
 
 
+def ring(sid: str) -> None:
+    """상담원이 음성 통화를 청했다."""
+    with _cond:
+        _box.setdefault(sid, []).append({"kind": "call"})
+        _changed(save=False)
+
+
 def finish(sid: str, handed: str | None = None, reply: dict | None = None) -> None:
     """상담원이 마친다. handed: AI에게 맡긴 업무 이름, reply: 고객 페이지에 바로 보여 줄 AI의 답."""
     with _cond:

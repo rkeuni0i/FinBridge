@@ -121,7 +121,7 @@ def drafts(bank: str, got: list[dict], q: str, talk: str) -> dict:
         dropped += n < len(good)
         if n == len(good) and n or any(cs for _, cs in say[:n]):
             out.append({"글": " ".join(s for s, _ in say[:n]), "근거": list(dict.fromkeys(c["id"] for _, cs in say[:n] for c in cs))})
-    return {"추천": out, "버림": dropped, "모델": g["모델"], "비용": app.cost(g["모델"], g["입력"], g["출력"])}
+    return {"추천": out, "버림": dropped, "모델": g["모델"], "비용": g["비용"]}
 
 
 def build(turns: list[dict], bank: str, name: str | None = None, agent: str | None = None) -> dict:

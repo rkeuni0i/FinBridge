@@ -21,13 +21,13 @@
 | 은행 6곳의 전화 업무 안내 ([업무표](docs/bank_phone_tasks.md)) | 동작 (공식 안내에서 확인한 것만) |
 | 상담원 상담 (고객 페이지에서 넘어온 상담을 상담원 페이지에서 받아 채팅으로 답장, 앞선 상담 정리·추천 답변·관련 자료 표시, AI가 할 수 있는 새 문의는 AI에게 맡기기) | 동작 (전화 연결과 상담원 로그인은 없음) |
 | 보험·증권 연결 | 계획 ([할 일](docs/todo.md)) |
-| 전화 상담(speech to speech) | 구현 전 |
+| 전화 상담(speech to speech) | 시험판 동작(음성 상담, 상담원 통화) |
 
 일정과 통과 기준은 [개발 계획](docs/dev_plan.md), 결과와 결정은 [작업 기록](WORKLOG.md)에 있다.
 
 ## 실행
 
-[uv](https://docs.astral.sh/uv/)가 필요하다. 환경 변수 `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`와 Google Cloud 로그인을 쓴다.
+[uv](https://docs.astral.sh/uv/)가 필요하다. 환경 변수 `GEMINI_API_KEY`(판단)와 `OPENROUTER_API_KEY`(답변)를 쓴다. 답변 모델은 OpenRouter의 Gemini 3.8 Flash다. Google Cloud로 부르려면 `GOOGLE_CLOUD_PROJECT`와 로그인을 준비하고 `--gemini-api vertex`를 붙인다.
 
 파이썬 3.11 이상을 권한다. 3.10에서도 돌지만 `filelock`과 `transformers`의 보안 수정판이 3.11부터 나온다.
 
@@ -46,6 +46,10 @@ uv run pytest
 
 ## 보안
 
+- **음성 상담(시험):** `--voice 8776`을 붙이면 고객 페이지에 마이크 버튼이 나온다. Gemini Live 1(OpenRouter, `OPENROUTER_API_KEY` 필요)이 고객의 말을 듣고, 글 상담과 같은 답을 읽어 준다. 상담원이 상담을 받은 뒤 마이크 버튼을 누르면 고객과 직접 통화한다. 두 사람의 목소리는 가리지 않은 채 OpenRouter를 거쳐 구글로 보내지므로 실제 개인정보를 말하지 않는다. 휴대폰에서는 아래 '휴대폰 데모'로 쓴다.
+- **휴대폰 데모:** 상담원 페이지의 '휴대폰 연결' → '외부 주소 열기'를 누르고 QR을 휴대폰으로 찍는다. 고객 페이지만 임시 https 주소로 열리고(접속 키 필요), 닫거나 2시간이 지나면 없어진다. `cloudflared`가 이 PC에 있어야 하고, 대화와 목소리가 Cloudflare를 거친다.
+- **사진으로 묻기(시험):** 고객 페이지의 카메라 버튼으로 받은 문자나 화면 사진을 올리면 글을 읽어 주고, 고객이 확인하면 상담으로 보낸다. 사진은 저장하지 않지만 가리지 않은 채 구글로 보내진다.
+- **답변 모델 비교:** `rebuild/eval/model_compare.py run|speed|score`. 답변 모델은 `rebuild/kb/models.yaml`의 `answer`(글)와 `answer_voice`(음성)에서 바꾼다.
 - **시연용이다. 인터넷에 열지 않는다.** 서버는 127.0.0.1에만 열리고 다른 주소로 온 요청은 거절한다. `--phone 8770`을 붙이면 같은 와이파이의 휴대폰에서 고객 페이지만 열 수 있다. 접속 키(`data/rebuild/phone_key.txt`)가 있어야 하고 상담원 페이지와 상담 기록은 열리지 않는다. 암호화되지 않는 http이므로 가상 데이터로만 쓴다. 상담원 로그인이 없어, 이 서버에 닿을 수 있는 사람은 누구나 상담 기록을 볼 수 있다.
 - 키는 환경 변수로만 읽는다. 저장소에는 키, 상담 기록, 모델 파일이 없다.
 - 고객 말은 번호·이름·상세 주소를 가린 뒤에 AI 모델과 기록으로 간다. 성 없이 말한 이름처럼 놓치는 경우가 있다.

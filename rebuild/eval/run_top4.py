@@ -11,7 +11,7 @@
   꼬리표는 지식베이스 version 1이면 없고(12-18 처음 비교), 2부터 _kb2처럼 붙는다. 기준이 다른 결과는 섞이지 않는다.
 
 - 문장: rebuild/eval/top4_cases_20.csv (Claude가 지은 문장. 성능 근거가 아니라 동작 확인용)
-- gemini-3.8-flash: Vertex AI (gcloud 로그인, GOOGLE_CLOUD_PROJECT)
+- gemini-3.8-flash: models.yaml의 answer.api를 따른다. OpenRouter(OPENROUTER_API_KEY) 또는 Vertex AI(gcloud 로그인)
 - deepseek/deepseek-v4.1-flash-1214: OPENROUTER_API_KEY (OpenRouter)
 - 원답은 data/rebuild/eval/top4_<모델>.json에 저장해 이어서 할 수 있다. 요약은 rebuild/reports/top4_eval.json.
 """
@@ -33,6 +33,8 @@ RAW = ROOT / "data" / "rebuild" / "eval"
 REPORT = ROOT / "rebuild" / "reports" / "top4_eval.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "rebuild" / "core"))
+import openrouter  # noqa: E402  rebuild/core/openrouter.py
 import top4_kb  # noqa: E402  지식베이스(rebuild/kb/top4.yaml)
 
 LABELS = top4_kb.labels()
@@ -63,8 +65,23 @@ def post(url: str, headers: dict, body: dict) -> dict:
 _gemini = None
 
 
-def ask_gemini(text: str) -> dict:
-    """Vertex AI(gcloud 로그인, GOOGLE_CLOUD_PROJECT). GEMINI_API_KEY는 Developer API·Vertex 모두 401이었다."""
+def ask_openrouter(text: str, waits) -> dict:
+    for wait in waits:
+        start = time.perf_counter()
+        try:
+            r = openrouter.complete(model=MODELS["gemini"], system=SYSTEM, contents=text, max_tokens=2000)
+            return {"답": r["text"], "초": time.perf_counter() - start, **{k: r[k] for k in ("입력", "출력", "비용")}}
+        except openrouter.OpenRouterError as e:
+            if e.code not in (429, 500, 502, 503, 504, "끊김", "도중 오류") or not wait:
+                raise
+            print(e.code, wait, "초 뒤 다시", flush=True)
+            time.sleep(wait)
+
+
+def ask_gemini(text: str, waits=(5, 15, 30, 60, 120, 0)) -> dict:
+    """models.yaml의 answer.api가 openrouter면 OpenRouter, 아니면 Vertex AI(gcloud 로그인, GOOGLE_CLOUD_PROJECT)."""
+    if openrouter.api() == "openrouter":
+        return ask_openrouter(text, waits)
     global _gemini
     from google import genai
     from google.genai import errors, types
@@ -72,7 +89,7 @@ def ask_gemini(text: str) -> dict:
         _gemini = genai.Client(vertexai=True, project=os.environ["GOOGLE_CLOUD_PROJECT"], location="global")
     config = types.GenerateContentConfig(system_instruction=SYSTEM, temperature=0, max_output_tokens=2000,
                                          thinking_config=types.ThinkingConfig(thinking_level="LOW"))
-    for wait in (5, 15, 30, 60, 120, 0):
+    for wait in waits:
         start = time.perf_counter()
         try:
             r = _gemini.models.generate_content(model=MODELS["gemini"], contents=text, config=config)

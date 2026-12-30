@@ -22,7 +22,11 @@
         <div id="log" aria-live="polite"></div>
         <div id="verify"></div>
         <details class="examples" id="tests" hidden><summary>시험 문장 (Claude가 쓴 문장)</summary><div class="list" id="examples"></div></details>
+        <div id="voice"></div>
+        <div id="photoBox"></div>
         <div id="inputrow">
+          <button id="mic" type="button" aria-label="음성 상담" title="음성 상담(시험)" hidden><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
+          <button id="photo" type="button" aria-label="사진으로 묻기" title="받은 문자나 화면을 사진으로 묻기(시험)"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg></button>
           <textarea id="text" rows="1" maxlength="1000" placeholder="궁금한 것을 입력하세요" aria-label="고객이 할 말"></textarea>
           <button class="primary" id="send" aria-label="보내기" title="보내기"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
         </div>
@@ -45,14 +49,28 @@ function hello() {
   $("#log").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { if (!$("#send").disabled) send(QUICK[b.dataset.q][2]); });
 }
 // 상담원이 들어오면 이 연결로 상담원의 말이 바로 온다
+let polling = false;   // 외부 주소로 열었으면 새 소식을 물어본다(임시 주소는 EventSource를 지원하지 않는다)
+function pollNews(sid) {
+  const me = {on: true, close() { this.on = false; }}; let after = 0;
+  (async () => {
+    while (me.on) {
+      try {
+        const d = await fetch(`/api/news?id=${sid}&after=${after}`).then(r => r.ok ? r.json() : Promise.reject());
+        for (const {n, ...x} of d.news) { if (n <= after && n > 1) continue; after = n; if (me.on) me.onmessage({data: JSON.stringify(x)}); }
+      } catch { await new Promise(r => setTimeout(r, 2000)); }
+    }
+  })();
+  return me;
+}
 function listen() {
   if (stream) return;
-  const sid = session; stream = new EventSource("/api/live?id=" + sid);
+  const sid = session; stream = polling ? pollNews(sid) : new EventSource("/api/live?id=" + sid);
   stream.onmessage = e => {
     if (sid !== session) return;
     const x = JSON.parse(e.data);
     if (x.kind === "join") { human = true; waiting = false; showVerify(null); addMsg("sys", "상담원이 들어왔습니다. 이제 상담원이 답해 드립니다."); }
     if (x.kind === "msg") addMsg("bot staffmsg", `<span class="who">${ic("headset", "s")}상담원</span>${esc(x.text)}`).style.cursor = "default", drawView(x["화면"]);
+    if (x.kind === "call" && human && voicePort && navigator.mediaDevices) voiceAsk(true);
     if (x.kind === "end") { human = false; addMsg("sys", x["맡김"] ? `상담원 상담이 끝났습니다. ${esc(x["맡김"])} 문의는 AI 상담이 이어서 도와드립니다.` : "상담원 상담이 끝났습니다. 더 궁금한 것은 AI 상담이 도와드립니다."); }
     if (x.kind === "ai") { show(x); showVerify(x["업무"]); }
   };
@@ -144,7 +162,7 @@ async function send(text) {
 // ---------- 본인 확인: 대화창과 따로 보내고, 보낸 값은 화면에도 남기지 않는다
 let banks = null;
 fetch("/api/banks").then(r => r.json()).then(d => {
-  banks = d.banks;
+  banks = d.banks; polling = d.poll; voicePort = d.voice; $("#mic").hidden = !d.voice || !navigator.mediaDevices;
   $("#bank").innerHTML = Object.entries(banks).map(([k, b]) => `<option value="${k}" ${k === d.default ? "selected" : ""}>${esc(b.name)}</option>`).join("");
   const note = () => { $("#bankNote").textContent = `${d.checked}에 확인한 공식 안내 기준. 실제 은행과 연결되어 있지 않습니다.` + (banks[$("#bank").value].note ? " " + banks[$("#bank").value].note : ""); };
   $("#bank").onchange = () => { note(); $("#reset").click(); };
@@ -196,7 +214,7 @@ async function showVerify(w) {
 }
 $("#send").onclick = () => send();
 $("#text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
-$("#reset").onclick = () => { stream?.close(); stream = null; session = newSession(); human = waiting = false; hello(); showVerify(null); };
+$("#reset").onclick = () => { voiceStop(); photoClose(); $("#voice").className = ""; stream?.close(); stream = null; session = newSession(); human = waiting = false; hello(); showVerify(null); };
 hello();
 if (new URLSearchParams(location.search).has("test")) {   // 주소 끝에 ?test를 붙이면 시험 문장이 보인다
   $("#tests").hidden = false;
@@ -204,5 +222,8 @@ if (new URLSearchParams(location.search).has("test")) {   // 주소 끝에 ?test
   $("#examples").querySelectorAll("button").forEach(b => b.onclick = () => { if (!$("#send").disabled) send(EXAMPLES[b.dataset.i]); });
 }
 </script>
+<script src="/line.js"></script>
+<script src="/voice.js"></script>
+<script src="/photo.js"></script>
 </body>
 </html>

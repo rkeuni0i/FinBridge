@@ -179,6 +179,15 @@ def alone(text: str) -> bool:
     return rest != text and any(not EMPTY.fullmatch(w) for w in re.findall(r"[가-힣a-zA-Z0-9]+", rest))
 
 
+WORDS = [   # 고객이 쓰는 말과 문서에 적힌 말이 달라 못 찾는 것. (고객 말, 찾을 때만 덧붙이는 문서의 말)
+    (re.compile(r"(?=.*연체)(?=.*(?:재\s*신청|다시\s*(?:대출|신청|받|빌)|새로\s*(?:대출|신청|받|빌)|새\s*대출|신규))", re.S), "연체정보 해제기록 대출 신규 제한"),
+]
+
+
+def in_words(query: str) -> str:
+    return " ".join([query, *(w for p, w in WORDS if p.search(query))])
+
+
 def search(agent: str, bank: str | None, query: str, k: int = 8, how: str = "합침", skip: re.Pattern | None = None) -> list[dict]:
     """how: 뜻 | 단어 | 합침. bank가 None이면 거르지 않는다(비교 시험용). skip: 제목이 여기에 걸리는 문서는 뺀다."""
     idx = [i for i in scope(agent, bank) if not (skip and skip.search(chunks(agent)[i]["title"]))]

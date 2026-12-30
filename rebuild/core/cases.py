@@ -2,6 +2,7 @@
 
 1. 대출 종류를 말하지 않으면 종류를 묻는다. 신용대출이면 그 은행 상품을 카드로 보여 주고, 고른 상품을 설명한다.
 2. 중도상환수수료율이 대출받은 때마다 다른 은행이면 받은 때를 먼저 묻고, 그 기간의 요율만 말한다.
+   고객이 자기 상황(만기까지 남은 기간, 갚을 금액 등)을 말했으면 여기서 고른 사실(fee_facts)로 LLM이 답을 쓴다(app/doc_answer.py fee_reply).
 3. 이자를 못 낼 때를 물으면 본인 확인 뒤 고객이 가진 대출을 보고 그 종류와 금액에 맞는 기준만 말한다.
 
     .venv/Scripts/python.exe rebuild/core/cases.py    # 근거 구절과 숫자 검사
@@ -37,6 +38,7 @@ class Case:
     facts: list = field(default_factory=list)   # 근거 조각
     ask: dict | None = None    # 고객의 대답을 기다리는 질문
     name: str = ""
+    fee: dict | None = None    # 중도상환수수료 답이면 {"id": 받은 때(모르면 None), "loan": 대출 종류, "carried": 앞에서 들은 때를 이어 썼는가}
 
 
 @lru_cache
@@ -94,6 +96,8 @@ def check() -> list[str]:
             for d, s in p["q"]:   # 여러 은행이 한 표에 있는 문서는 그 은행의 줄인지 본다
                 if (c0 := fixed._find(d, s)) and c0["bank"] == docs.COMMON and re.search(r"\d\.\d\d ", s) and not s.startswith(task.rules(bank)["name"][:2]):
                     bad.append(f"{bank}.{p['id']}: 다른 은행의 요율 줄: {s[:20]}")
+    for bank, items in c["free"].items():
+        bad += [b for x in items for b in _bad(f"{bank}.free", x["s"], x["q"], bank)]
     for bank, f in c["formula"].items():
         bad += _bad(f"{bank}.formula", f.get("small", ""), f["q"], bank)
     for bank, x in c["late"]["jeonse"].items():
@@ -207,6 +211,15 @@ def formula_text(bank: str) -> str:
     return f"{f['name']} = {f['amount']} × {f['rate']} × ({f['left']} ÷ {f['total']})"
 
 
+HOW = re.compile(r"계산|산정|산출|어느\s*정도|구체적|정확한\s*금액|공식")   # 수수료를 어떻게 매기는지까지 물었다
+
+
+def formula_say(bank: str) -> str:
+    """계산 방법을 말로. 화면에는 수식이 함께 나온다."""
+    f = cfg()["formula"][bank]
+    return " ".join([f"{task.josa(f['name'], '은', '는')} {f['amount']}에 {task.josa(f['rate'], '을', '를')} 곱하고, {f['total']} 가운데 {f['left']}의 비율을 한 번 더 곱해 계산합니다.", *([f["small"]] if f.get("small") else [])])
+
+
 def formula_only(bank: str) -> Case | None:
     """고정 답 옆에 보여 줄 계산식."""
     v = View()
@@ -282,15 +295,25 @@ def _year(text: str) -> int | None:
     return when[0].year if when and when[0].year == when[1].year else None
 
 
-def fee_ask(bank: str, kind: str | None = None, only: list[dict] | None = None, text: str = "") -> Case | None:
+RATE = re.compile(r"변동\s*금리|고정\s*금리|금리[가는]?\s*(?:변동|바뀌|고정)|변동\s*주기|개월\s*(?:마다|변동)|(?:변동|고정)(?:이에요|이요|입니다|형)")   # 금리 종류나 바뀌는 주기를 말했다
+
+
+def fee_ask(bank: str, kind: str | None = None, only: list[dict] | None = None, text: str = "", rate: bool = False) -> Case | None:
+    rate = rate or bool(RATE.search(text))
     got = _periods(bank)
     if not got:
         return None
     f, v = cfg()["fee_when"][bank], View()
     say = (f"{task.josa(f['word'], '은', '는')} 대출을 받으신 때에 따라 다릅니다. 언제 받으신 대출인가요?" if not only else
            f"말씀하신 때에는 요율이 바뀐 날이 있습니다. {', '.join(p['label'] for p in only)} 가운데 언제 받으셨나요?")
-    view = v.done(v.column(*[v.button(p["label"], "fee_when", id=p["id"], kind=kind) for p in only or got]))
-    return Case(say, view, say, sources((f.get("except") or f["note"])["q"], bank) or [], {"kind": "fee_when", "loan": kind, "year": _year(text) if only else None}, f"{f['word']}(받은 때 묻기)")
+    calc = formula_view(bank, v) if HOW.search(text) and not only else None
+    until = next((p["after"] for p in got if p.get("after")), None)
+    if until and not only:   # 언제까지 내는지는 받은 때와 상관없이 같다
+        say = f"{until['s']} {say}"
+    if calc:   # 계산 방법을 함께 물었으면 받은 때를 묻기 전에 그것부터 답한다. 요율만 때에 따라 다르고 계산 방법은 같다
+        say = f"{formula_say(bank)} {say}"
+    view = v.done(v.column(*([v.text("계산식", "title"), calc[0]] if calc else []), *[v.button(p["label"], "fee_when", id=p["id"], kind=kind, **({"rate": True} if rate else {})) for p in only or got]))
+    return Case(say, view, f"{say} [화면] {formula_text(bank)}" if calc else say, list({c["id"]: c for c in [*(calc[1] if calc else []), *(sources(until["q"], bank) or [] if until and not only else []), *(sources((f.get("except") or f["note"])["q"], bank) or [])]}.values()), {"kind": "fee_when", "loan": kind, "year": _year(text) if only else None, "rate": rate}, f"{f['word']}(받은 때 묻기)", {"id": None, "loan": kind})
 
 
 def _rows(p: dict, kind: str | None) -> list:
@@ -302,7 +325,8 @@ def _rows(p: dict, kind: str | None) -> list:
     return [r for r in p["rows"] if r[0].startswith(kind[:2])] or p["rows"]
 
 
-def fee_answer(bank: str, pid: str, kind: str | None = None) -> Case | None:
+def fee_answer(bank: str, pid: str, kind: str | None = None, rate: bool = False) -> Case | None:
+    """rate: 고객이 금리 종류나 바뀌는 주기를 말했는가. 그때만 말로 안내하는 조건(note의 when)이 있다."""
     p = next((p for p in _periods(bank, pid == "unknown") if p["id"] == pid), None)
     if not p:
         return None
@@ -320,12 +344,16 @@ def fee_answer(bank: str, pid: str, kind: str | None = None) -> Case | None:
         say = f"{what}{task.josa(f['word'], '은', '는')} 아래 표와 같습니다."
     says, facts = [say], {c["id"]: c for c in sources(p["q"], bank)}
     note = f.get("note")
-    for x in (note, p.get("after"), p.get("also") if kind in (None, "신용") else None, f.get("except")):
+    maybe = note and note.get("when") == "rate"   # 신용대출 고객 가운데 금리 종류를 말한 고객에게만 말한다
+    if maybe and kind not in (None, "신용"):
+        note = None
+    aloud = note and (rate if maybe else note.get("say")) and any(r[1] != r[2] for r in rows)   # 표의 칸 이름만으로는 뜻을 알 수 없는 은행은 표 밑이 아니라 답에서 풀어 준다
+    for x in (note if aloud or not maybe or kind else None, p.get("after"), p.get("also") if kind in (None, "신용") else None, f.get("except")):
         if x and (src := sources(x["q"], bank)):
             facts.update({c["id"]: c for c in src})
-            if x is not note:
+            if x is not note or aloud:
                 says.append(x["s"])
-    parts = [v.table(["대출 종류", *f["cols"]], [[r[0], *map(pct, r[1:])] for r in rows], f"{p['label']}에 받은 대출")] + ([v.text(note["s"], "caption")] if note else [])
+    parts = [v.table(["대출 종류", *f["cols"]], [[r[0], *map(pct, r[1:])] for r in rows], f"{p['label']}에 받은 대출")] + ([v.text(note["s"], "caption")] if note and not aloud and (not maybe or kind) else [])
     if got := formula_view(bank, v):
         parts += [v.text("계산식", "title"), got[0]]
         facts.update({c["id"]: c for c in got[1]})
@@ -333,19 +361,53 @@ def fee_answer(bank: str, pid: str, kind: str | None = None) -> Case | None:
         parts.append(v.formula(e["result"], e["parts"], "예: " + e["note"]))
     reply = " ".join(says)
     table = " / ".join(f"{r[0]} {f['cols'][0]} {pct(r[1])}, {f['cols'][1]} {pct(r[2])}" for r in rows)
-    return Case(reply, v.done(v.card(*parts)), f"{reply} [화면] {table}. {formula_text(bank)}", list(facts.values()), None, f"{f['word']}({p['label']})")
+    return Case(reply, v.done(v.card(*parts)), f"{reply} [화면] {table}. {formula_text(bank)}", list(facts.values()), {"kind": "fee_rate"} if maybe and note and kind and not aloud else None, f"{f['word']}({p['label']})", {"id": pid, "loan": kind})
+
+
+def fee_facts(bank: str, pid: str | None, kind: str | None) -> list[dict]:
+    """LLM에 줄 중도상환수수료 사실. 모양은 문서 조각과 같고 from에 원문 조각이 있다. 글과 숫자는 check()가 원문과 맞춰 본 것이다."""
+    f, out = cfg()["fee_when"][bank], []
+
+    def add(title: str, says: list[str], q: list) -> None:
+        if src := sources(q, bank):
+            out.append({"id": f"fee.{len(out)}", "title": title, "text": "\n".join(says), "from": src})
+    p = next((p for p in _periods(bank) if p["id"] == pid), None) if pid else None
+    if p:
+        says, q = [f"{r[0]}: {f['cols'][0]} {r[1]:.2f}%, {f['cols'][1]} {r[2]:.2f}%" for r in _rows(p, kind)], list(p["q"])
+        for x in (f.get("note"), p.get("also") if kind in (None, "신용") else None, f.get("except")):
+            if x:
+                says.append(x["s"])
+                q += x["q"]
+        add(f"{p['label']}에 받은 가계대출의 {f['word']}", says, q)
+    if free := [x for x in cfg()["free"][bank] if sources(x["q"], bank)]:
+        add("수수료를 내지 않는 때", [x["s"] for x in free], [q for x in free for q in x["q"]])
+    add("계산 방법", [formula_say(bank)], cfg()["formula"][bank]["q"])
+    return out
+
+
+_PLAIN = re.compile(r"중도|조기|상환|수수료율?|해약금율?|요율|신용|주택|담보|부동산|아파트|전세|보증서|대출|받은|받았\S*|받음|(?:20)?\d\d\s*년|작년|올해|재작년|\d{1,2}\s*(?:월|일)|(?:고정|변동)\s*금리|알려\s*\S*|주세요|얼마\S*|[^가-힣]")
+
+
+def more(text: str) -> bool:
+    """받은 때, 대출 종류, 수수료를 뺀 뒤에도 말이 남는지. 남으면 고객의 상황이 들어 있을 수 있다."""
+    return len(_PLAIN.sub("", text)) >= 8
 
 
 # ---------------------------------------------------------------- 시작, 대답 듣기, 버튼
-def begin(bank: str, topic: str, text: str) -> Case | None:
-    """대표 질문이 정해졌을 때. 여기서 답할 것이 아니면 None(고정 답이나 문서 검색으로 답한다)."""
+def begin(bank: str, topic: str, text: str, known: dict | None = None) -> Case | None:
+    """대표 질문이 정해졌을 때. 여기서 답할 것이 아니면 None(고정 답이나 문서 검색으로 답한다). known: 앞에서 답한 수수료의 받은 때와 종류."""
     if topic == "borrow":
         return credit(bank) if loan_kind(text) == "신용" else kinds() if products(bank) else None
     if topic == "credit":
         return credit(bank)
     if topic == "prepay" and _periods(bank):
         hit = _match(bank, text)
-        return fee_answer(bank, hit[0]["id"], loan_kind(text)) if len(hit) == 1 else fee_ask(bank, loan_kind(text), hit or None, text)
+        if not hit and known and known.get("id") and not read_when(text) and not re.search(r"받은\s*지|받은지", text):   # 이미 들은 때를 다시 묻지 않는다
+            c = fee_answer(bank, known["id"], (loan_kind(text) if any(re.search(pat, text) for _, pat in KIND) else known["loan"]), bool(RATE.search(text)))   # 종류를 둘 이상 말했으면 하나로 정하지 않는다
+            if c:
+                c.fee["carried"], c.ask = True, {"kind": "fee_when", "loan": c.fee["loan"], "year": None, "rate": False}   # 받은 때가 다르다고 하면 다시 답한다
+            return c
+        return fee_answer(bank, hit[0]["id"], loan_kind(text), bool(RATE.search(text))) if len(hit) == 1 else fee_ask(bank, loan_kind(text), hit or None, text)
     return None
 
 
@@ -359,7 +421,7 @@ def fee_direct(bank: str, text: str) -> Case | None:
     if not (kind and len(text) <= 60 and FEE.search(text)) or FEE_OTHER.search(text):
         return None
     hit = _match(bank, text)
-    return None if not hit else fee_answer(bank, hit[0]["id"], kind) if len(hit) == 1 else fee_ask(bank, kind, hit, text)
+    return None if not hit else fee_answer(bank, hit[0]["id"], kind, bool(RATE.search(text))) if len(hit) == 1 else fee_ask(bank, kind, hit, text)
 
 
 def _named(bank: str, text: str) -> list[dict]:
@@ -388,7 +450,13 @@ def hear(work: task.Work, bank: str, text: str) -> Case | None:
         if not hit:
             return None
         kind = loan_kind(text) or a.get("loan")
-        return fee_answer(bank, hit[0]["id"], kind) if len(hit) == 1 else fee_ask(bank, kind, hit, said)
+        rate = bool(a.get("rate") or RATE.search(text))
+        return fee_answer(bank, hit[0]["id"], kind, rate) if len(hit) == 1 else fee_ask(bank, kind, hit, said, rate)
+    if a["kind"] == "fee_rate":   # 요율을 들은 뒤 자기 대출의 금리 종류를 말했다. 묻는 말이면 문서에서 답한다
+        f = cfg()["fee_when"][bank]
+        if len(text) > 40 or not RATE.search(text) or re.search(r"\?|뭐|무엇|어떻|얼마|차이|언제|바꾸|바꿀|전환|나요|까요", text) or not (src := sources(f["note"]["q"], bank)):
+            return None
+        return Case(f["note"]["s"], None, f["note"]["s"], src, None, f"{f['word']}(금리가 바뀌는 주기)")
     short = len(text) <= 25
     if a["kind"] == "loan_kind":
         return credit(bank) if short and loan_kind(text) == "신용" else None
@@ -409,7 +477,7 @@ def pick(bank: str, name: str, context: dict) -> tuple[str, Case] | None:
         label = case.name if case else ""
     elif name == "fee_when":
         kind = context.get("kind") if context.get("kind") in [k for k, _ in KIND] else None
-        case = fee_answer(bank, str(context.get("id")), kind)
+        case = fee_answer(bank, str(context.get("id")), kind, context.get("rate") is True)
         label = next((p["label"] for p in _periods(bank) if p["id"] == context.get("id")), "")
     else:
         return None
